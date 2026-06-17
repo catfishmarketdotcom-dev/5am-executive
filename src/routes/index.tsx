@@ -89,10 +89,10 @@ function Hero() {
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
-              to="/dashboard"
+              to="/auth"
               className="inline-flex items-center justify-center gap-2 rounded-sm bg-gold px-6 py-3 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90"
             >
-              Tour the dashboard <ArrowRight className="h-4 w-4" />
+              Start your free trial <ArrowRight className="h-4 w-4" />
             </Link>
             <a
               href="#brief"
