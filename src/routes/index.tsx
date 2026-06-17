@@ -301,10 +301,10 @@ function CTA() {
           <span className="block italic text-gold">be the most prepared person in the room.</span>
         </h2>
         <Link
-          to="/dashboard"
+          to="/auth"
           className="mt-10 inline-flex items-center gap-2 rounded-sm bg-gold px-7 py-3.5 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90"
         >
-          Open your command center <ArrowRight className="h-4 w-4" />
+          Start your free trial <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-4 text-xs uppercase tracking-wider text-muted-foreground">
           No credit card · 14-day trial
