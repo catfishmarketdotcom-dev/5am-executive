@@ -1,4 +1,5 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard,
   Users,
@@ -9,8 +10,11 @@ import {
   Settings,
   Bell,
   Search,
+  LogOut,
 } from "lucide-react";
 import { type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { profileQuery, businessQuery } from "@/lib/queries";
 
 const nav = [
   { to: "/dashboard", label: "Command Center", icon: LayoutDashboard, exact: true },
