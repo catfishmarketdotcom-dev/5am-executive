@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
   TrendingUp,
@@ -7,145 +8,240 @@ import {
   CheckCircle2,
   Compass,
   Activity,
+  Sunrise,
 } from "lucide-react";
+import { agents } from "@/lib/mock-data";
 import {
-  agents,
-  dashboardStats,
-  opportunities,
-  recommendations,
-  tasks,
-} from "@/lib/mock-data";
+  profileQuery,
+  businessQuery,
+  latestBriefQuery,
+  opportunitiesQuery,
+  tasksQuery,
+} from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(profileQuery()),
+      context.queryClient.ensureQueryData(businessQuery()),
+      context.queryClient.ensureQueryData(latestBriefQuery()),
+      context.queryClient.ensureQueryData(opportunitiesQuery()),
+      context.queryClient.ensureQueryData(tasksQuery()),
+    ]);
+  },
   component: Dashboard,
 });
 
 function Dashboard() {
+  const { data: profile } = useSuspenseQuery(profileQuery());
+  const { data: business } = useSuspenseQuery(businessQuery());
+  const { data: brief } = useSuspenseQuery(latestBriefQuery());
+  const { data: opportunities } = useSuspenseQuery(opportunitiesQuery());
+  const { data: tasks } = useSuspenseQuery(tasksQuery());
+
+  if (profile && !profile.onboarded_at) {
+    return <Navigate to="/onboarding" />;
+  }
+
+  const firstName =
+    profile?.full_name?.split(" ")[0] ?? business?.name ?? "there";
   const now = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   });
 
+  const todaysThree = Array.isArray(brief?.todays_three)
+    ? (brief!.todays_three as { title: string; detail?: string }[])
+    : [];
+  const openTasks = tasks.filter((t) => t.status !== "done").slice(0, 5);
+
   return (
     <div className="mx-auto max-w-7xl space-y-10">
-      {/* Greeting */}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-border/50 pb-8">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-gold">{now} · 05:00 AM</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-gold">
+            {now} · 05:00 AM
+          </p>
           <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">
-            Good morning, Alex.
+            Good morning, {firstName}.
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Your team met overnight. Here's what matters today.
+            {brief
+              ? "Your team met overnight. Here's what matters today."
+              : "Your team is ready. Generate your first morning brief."}
           </p>
         </div>
         <Link
           to="/dashboard/briefing"
           className="inline-flex items-center gap-2 rounded-sm bg-gold px-5 py-2.5 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90"
         >
-          Read full briefing <ArrowUpRight className="h-4 w-4" />
+          {brief ? "Read full briefing" : "Generate first brief"}
+          <ArrowUpRight className="h-4 w-4" />
         </Link>
       </header>
 
-      {/* Stat row */}
-      <section className="grid gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-2 lg:grid-cols-5">
-        <Stat label="Executive Score" value={`${dashboardStats.executiveScore}`} suffix="/100" hint="+4 vs yesterday" tone="gold" />
-        <Stat label="New Opportunities" value={`${dashboardStats.newOpportunities}`} hint="Scout found overnight" />
-        <Stat label="Revenue Opportunity" value={`$184K`} hint="across pipeline" />
-        <Stat label="Tasks Due Today" value={`${dashboardStats.tasksDue}`} hint="2 high priority" />
-        <Stat label="Risks Detected" value={`${dashboardStats.risksDetected}`} hint="1 needs you" tone="warn" />
+      <section className="grid gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
+        <Stat label="New Opportunities" value={`${opportunities.length}`} hint="Scout overnight" />
+        <Stat label="Open Tasks" value={`${openTasks.length}`} hint="from your team" />
+        <Stat
+          label="Top Opportunity"
+          value={brief?.top_opportunity ? "1" : "—"}
+          hint={brief?.top_opportunity?.slice(0, 28) ?? "pending brief"}
+          tone="gold"
+        />
+        <Stat
+          label="Biggest Risk"
+          value={brief?.biggest_risk ? "1" : "—"}
+          hint={brief?.biggest_risk?.slice(0, 28) ?? "pending brief"}
+          tone={brief?.biggest_risk ? "warn" : undefined}
+        />
       </section>
 
-      {/* Main grid */}
-      <section className="grid gap-8 lg:grid-cols-3">
-        {/* Opportunities */}
-        <Panel
-          className="lg:col-span-2"
-          icon={Compass}
-          title="Today's Opportunities"
-          eyebrow="From Scout & Sales"
-          action={<Link to="/dashboard/opportunities" className="text-xs text-muted-foreground hover:text-gold">View all →</Link>}
-        >
-          <ul className="divide-y divide-border/50">
-            {opportunities.map((o) => (
-              <li key={o.title} className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
-                <div className="min-w-0">
-                  <p className="font-medium leading-snug">{o.title}</p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
-                    <span>{o.source}</span>
-                    <Dot />
-                    <span>Impact · {o.impact}</span>
-                    <Dot />
-                    <span>Difficulty · {o.difficulty}</span>
-                  </p>
-                </div>
-                <span className="shrink-0 font-display text-lg text-gold">{o.value}</span>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      {!brief ? (
+        <EmptyBrief />
+      ) : (
+        <section className="grid gap-8 lg:grid-cols-3">
+          <Panel
+            className="lg:col-span-2"
+            icon={Compass}
+            title="Today's Opportunities"
+            eyebrow="From Scout & Sales"
+            action={
+              <Link
+                to="/dashboard/opportunities"
+                className="text-xs text-muted-foreground hover:text-gold"
+              >
+                View all →
+              </Link>
+            }
+          >
+            {opportunities.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No opportunities yet — Scout is still warming up.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border/50">
+                {opportunities.slice(0, 5).map((o) => (
+                  <li
+                    key={o.id}
+                    className="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium leading-snug">{o.title}</p>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-3 text-xs uppercase tracking-wider text-muted-foreground">
+                        <span>{o.source_agent}</span>
+                        <Dot />
+                        <span>Status · {o.status}</span>
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-display text-lg text-gold">
+                      {Number(o.score).toFixed(0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-        {/* Recommendations */}
-        <Panel icon={Sparkles} title="AI Recommendations" eyebrow="From your CEO">
-          <ul className="space-y-5">
-            {recommendations.map((r, i) => (
-              <li key={i} className="border-l-2 border-gold/50 pl-4">
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                  {r.agent} · {r.priority}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed">{r.text}</p>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+          <Panel icon={Sparkles} title="Today's Three" eyebrow="From your CEO">
+            {todaysThree.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No decisions queued.</p>
+            ) : (
+              <ol className="space-y-4">
+                {todaysThree.map((t, i) => (
+                  <li key={i} className="border-l-2 border-gold/50 pl-4">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Decision {i + 1}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed">{t.title}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
 
-        {/* Tasks */}
-        <Panel icon={CheckCircle2} title="Tasks Due" eyebrow="Assigned by your team">
-          <ul className="space-y-3">
-            {tasks.map((t) => (
-              <li key={t.title} className="flex items-center gap-3 rounded-sm border border-border/50 bg-surface px-3 py-2.5">
-                <span className="h-3.5 w-3.5 rounded-sm border border-border" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{t.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Due {t.due} · {t.priority}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+          <Panel icon={CheckCircle2} title="Tasks Due" eyebrow="Assigned by your team">
+            {openTasks.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No open tasks.</p>
+            ) : (
+              <ul className="space-y-3">
+                {openTasks.map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex items-center gap-3 rounded-sm border border-border/50 bg-surface px-3 py-2.5"
+                  >
+                    <span className="h-3.5 w-3.5 rounded-sm border border-border" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm">{t.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t.agent ?? "Team"} · P{t.priority}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-        {/* Agent activity */}
-        <Panel
-          className="lg:col-span-2"
-          icon={Activity}
-          title="Agent Activity"
-          eyebrow="Overnight"
-          action={<Link to="/dashboard/team" className="text-xs text-muted-foreground hover:text-gold">Open team →</Link>}
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            {agents.slice(0, 6).map((a) => (
-              <div key={a.id} className="flex items-center gap-3 rounded-sm border border-border/50 bg-surface px-4 py-3">
-                <span className="grid h-9 w-9 place-items-center rounded-sm bg-surface-elevated">
-                  <a.icon className="h-4 w-4 text-gold" strokeWidth={1.75} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {a.name} <span className="text-muted-foreground">· {a.title}</span>
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {a.tasksCompleted} tasks · last report {a.lastReport}
-                  </p>
+          <Panel
+            className="lg:col-span-2"
+            icon={Activity}
+            title="Executive Team"
+            eyebrow="Standing roster"
+            action={
+              <Link
+                to="/dashboard/team"
+                className="text-xs text-muted-foreground hover:text-gold"
+              >
+                Open team →
+              </Link>
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              {agents.slice(0, 6).map((a) => (
+                <div
+                  key={a.id}
+                  className="flex items-center gap-3 rounded-sm border border-border/50 bg-surface px-4 py-3"
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-sm bg-surface-elevated">
+                    <a.icon className="h-4 w-4 text-gold" strokeWidth={1.75} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {a.name}{" "}
+                      <span className="text-muted-foreground">· {a.title}</span>
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {a.blurb}
+                    </p>
+                  </div>
                 </div>
-                <StatusDot status={a.status} />
-              </div>
-            ))}
-          </div>
-        </Panel>
-      </section>
+              ))}
+            </div>
+          </Panel>
+        </section>
+      )}
     </div>
+  );
+}
+
+function EmptyBrief() {
+  return (
+    <section className="rounded-sm border border-dashed border-border bg-surface p-12 text-center">
+      <Sunrise className="mx-auto h-8 w-8 text-gold" strokeWidth={1.5} />
+      <h2 className="mt-4 font-display text-2xl">Your first brief is waiting.</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        Your AI executive team will generate your morning brief tonight at 5:00 AM
+        local time. In the meantime, you can trigger one manually from the briefing page.
+      </p>
+      <Link
+        to="/dashboard/briefing"
+        className="mt-6 inline-flex items-center gap-2 rounded-sm bg-gold px-5 py-2.5 text-sm font-medium text-gold-foreground transition hover:opacity-90"
+      >
+        Generate now <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </section>
   );
 }
 
