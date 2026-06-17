@@ -14,16 +14,297 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      agent_logs: {
+        Row: {
+          action: string
+          agent: string
+          brief_id: string | null
+          created_at: string
+          detail: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          agent: string
+          brief_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          agent?: string
+          brief_id?: string | null
+          created_at?: string
+          detail?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_logs_brief_id_fkey"
+            columns: ["brief_id"]
+            isOneToOne: false
+            referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      briefs: {
+        Row: {
+          biggest_risk: string | null
+          brief_date: string
+          created_at: string
+          id: string
+          revenue_snapshot: Json
+          status: string
+          summary: string | null
+          todays_three: Json
+          top_opportunity: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          biggest_risk?: string | null
+          brief_date?: string
+          created_at?: string
+          id?: string
+          revenue_snapshot?: Json
+          status?: string
+          summary?: string | null
+          todays_three?: Json
+          top_opportunity?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          biggest_risk?: string | null
+          brief_date?: string
+          created_at?: string
+          id?: string
+          revenue_snapshot?: Json
+          status?: string
+          summary?: string | null
+          todays_three?: Json
+          top_opportunity?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      businesses: {
+        Row: {
+          channels: string[]
+          constraints: string | null
+          created_at: string
+          goals: string[]
+          id: string
+          name: string
+          sector: string | null
+          stage: string | null
+          updated_at: string
+          user_id: string
+          voice_notes: string | null
+        }
+        Insert: {
+          channels?: string[]
+          constraints?: string | null
+          created_at?: string
+          goals?: string[]
+          id?: string
+          name: string
+          sector?: string | null
+          stage?: string | null
+          updated_at?: string
+          user_id: string
+          voice_notes?: string | null
+        }
+        Update: {
+          channels?: string[]
+          constraints?: string | null
+          created_at?: string
+          goals?: string[]
+          id?: string
+          name?: string
+          sector?: string | null
+          stage?: string | null
+          updated_at?: string
+          user_id?: string
+          voice_notes?: string | null
+        }
+        Relationships: []
+      }
+      opportunities: {
+        Row: {
+          brief_id: string | null
+          created_at: string
+          id: string
+          payload: Json
+          score: number
+          source_agent: string
+          status: string
+          summary: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brief_id?: string | null
+          created_at?: string
+          id?: string
+          payload?: Json
+          score?: number
+          source_agent: string
+          status?: string
+          summary?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brief_id?: string | null
+          created_at?: string
+          id?: string
+          payload?: Json
+          score?: number
+          source_agent?: string
+          status?: string
+          summary?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "opportunities_brief_id_fkey"
+            columns: ["brief_id"]
+            isOneToOne: false
+            referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          onboarded_at: string | null
+          timezone: string
+          updated_at: string
+          wake_hour: number
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          onboarded_at?: string | null
+          timezone?: string
+          updated_at?: string
+          wake_hour?: number
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          onboarded_at?: string | null
+          timezone?: string
+          updated_at?: string
+          wake_hour?: number
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          agent: string | null
+          brief_id: string | null
+          created_at: string
+          detail: string | null
+          due_date: string | null
+          id: string
+          priority: number
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agent?: string | null
+          brief_id?: string | null
+          created_at?: string
+          detail?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: number
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agent?: string | null
+          brief_id?: string | null
+          created_at?: string
+          detail?: string | null
+          due_date?: string | null
+          id?: string
+          priority?: number
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_brief_id_fkey"
+            columns: ["brief_id"]
+            isOneToOne: false
+            referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +431,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const

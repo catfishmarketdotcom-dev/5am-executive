@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { agentMessages } from "@/lib/mock-data";
 
-export const Route = createFileRoute("/dashboard/conversations")({
+export const Route = createFileRoute("/_authenticated/dashboard/conversations")({
   head: () => ({ meta: [{ title: "Agent Conversations — 5AM CEO" }] }),
   component: Convos,
 });

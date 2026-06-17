@@ -54,14 +54,14 @@ function Nav() {
           <a href="#brief" className="transition hover:text-foreground">The Brief</a>
         </nav>
         <div className="flex items-center gap-3">
-          <Link to="/dashboard" className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:inline">
+          <Link to="/auth" className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:inline">
             Sign in
           </Link>
           <Link
-            to="/dashboard"
+            to="/auth"
             className="inline-flex items-center gap-1.5 rounded-sm bg-gold px-4 py-2 text-sm font-medium text-gold-foreground transition hover:opacity-90"
           >
-            Open dashboard <ArrowRight className="h-3.5 w-3.5" />
+            Get started <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
@@ -89,10 +89,10 @@ function Hero() {
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
-              to="/dashboard"
+              to="/auth"
               className="inline-flex items-center justify-center gap-2 rounded-sm bg-gold px-6 py-3 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90"
             >
-              Tour the dashboard <ArrowRight className="h-4 w-4" />
+              Start your free trial <ArrowRight className="h-4 w-4" />
             </Link>
             <a
               href="#brief"
@@ -217,7 +217,7 @@ function Team() {
             </h2>
           </div>
           <Link
-            to="/dashboard/team"
+            to="/auth"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-gold"
           >
             Meet them all <ArrowRight className="h-3.5 w-3.5" />
@@ -301,10 +301,10 @@ function CTA() {
           <span className="block italic text-gold">be the most prepared person in the room.</span>
         </h2>
         <Link
-          to="/dashboard"
+          to="/auth"
           className="mt-10 inline-flex items-center gap-2 rounded-sm bg-gold px-7 py-3.5 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90"
         >
-          Open your command center <ArrowRight className="h-4 w-4" />
+          Start your free trial <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="mt-4 text-xs uppercase tracking-wider text-muted-foreground">
           No credit card · 14-day trial

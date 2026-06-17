@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { opportunities } from "@/lib/mock-data";
 
-export const Route = createFileRoute("/dashboard/opportunities")({
+export const Route = createFileRoute("/_authenticated/dashboard/opportunities")({
   head: () => ({ meta: [{ title: "Opportunities — 5AM CEO" }] }),
   component: Opps,
 });
