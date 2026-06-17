@@ -16,7 +16,7 @@ import {
   tasks,
 } from "@/lib/mock-data";
 
-export const Route = createFileRoute("/dashboard/")({
+export const Route = createFileRoute("/_authenticated/dashboard/")({
   component: Dashboard,
 });
 

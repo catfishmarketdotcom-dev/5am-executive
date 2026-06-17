@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { agents } from "@/lib/mock-data";
 
-export const Route = createFileRoute("/dashboard/settings")({
+export const Route = createFileRoute("/_authenticated/dashboard/settings")({
   head: () => ({ meta: [{ title: "Settings — 5AM CEO" }] }),
   component: Settings,
 });

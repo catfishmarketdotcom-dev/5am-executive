@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Sunrise } from "lucide-react";
 
-export const Route = createFileRoute("/dashboard/briefing")({
+export const Route = createFileRoute("/_authenticated/dashboard/briefing")({
   head: () => ({ meta: [{ title: "Morning Brief — 5AM CEO" }] }),
   component: Briefing,
 });
