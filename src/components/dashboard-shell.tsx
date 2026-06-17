@@ -28,6 +28,21 @@ const nav = [
 
 export function DashboardShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { data: profile } = useQuery(profileQuery());
+  const { data: business } = useQuery(businessQuery());
+
+  const displayName = profile?.full_name ?? "Operator";
+  const initials = (displayName.match(/\b\w/g) ?? ["O"]).slice(0, 2).join("").toUpperCase();
+  const subline = business?.name ?? "Your workspace";
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
 
   return (
     <div className="grid min-h-screen grid-cols-[260px_1fr] bg-background text-foreground">
@@ -68,12 +83,20 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
         <div className="mt-auto border-t border-sidebar-border p-4">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-full bg-surface-elevated font-mono text-xs">
-              AX
+              {initials}
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">Alex Morgan</p>
-              <p className="truncate text-xs text-muted-foreground">Founder · Demo Workspace</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{displayName}</p>
+              <p className="truncate text-xs text-muted-foreground">{subline}</p>
             </div>
+            <button
+              type="button"
+              onClick={signOut}
+              title="Sign out"
+              className="grid h-8 w-8 place-items-center rounded-sm text-muted-foreground transition hover:bg-sidebar-accent hover:text-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </aside>
