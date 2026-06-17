@@ -54,14 +54,14 @@ function Nav() {
           <a href="#brief" className="transition hover:text-foreground">The Brief</a>
         </nav>
         <div className="flex items-center gap-3">
-          <Link to="/dashboard" className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:inline">
+          <Link to="/auth" className="hidden text-sm text-muted-foreground transition hover:text-foreground sm:inline">
             Sign in
           </Link>
           <Link
-            to="/dashboard"
+            to="/auth"
             className="inline-flex items-center gap-1.5 rounded-sm bg-gold px-4 py-2 text-sm font-medium text-gold-foreground transition hover:opacity-90"
           >
-            Open dashboard <ArrowRight className="h-3.5 w-3.5" />
+            Get started <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
