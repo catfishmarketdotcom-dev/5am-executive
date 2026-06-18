@@ -21,6 +21,7 @@ import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardOpportunitiesRouteImport } from './routes/_authenticated/dashboard.opportunities'
 import { Route as AuthenticatedDashboardConversationsRouteImport } from './routes/_authenticated/dashboard.conversations'
 import { Route as AuthenticatedDashboardBriefingRouteImport } from './routes/_authenticated/dashboard.briefing'
+import { Route as ApiPublicHooksGenerateBriefsRouteImport } from './routes/api/public/hooks/generate-briefs'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -88,6 +89,12 @@ const AuthenticatedDashboardBriefingRoute =
     path: '/briefing',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiPublicHooksGenerateBriefsRoute =
+  ApiPublicHooksGenerateBriefsRouteImport.update({
+    id: '/api/public/hooks/generate-briefs',
+    path: '/api/public/hooks/generate-briefs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -101,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -113,6 +121,7 @@ export interface FileRoutesByTo {
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -128,6 +137,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
+  '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/dashboard/tasks'
     | '/dashboard/team'
     | '/dashboard/'
+    | '/api/public/hooks/generate-briefs'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/dashboard/tasks'
     | '/dashboard/team'
     | '/dashboard'
+    | '/api/public/hooks/generate-briefs'
   id:
     | '__root__'
     | '/'
@@ -169,12 +181,14 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/tasks'
     | '/_authenticated/dashboard/team'
     | '/_authenticated/dashboard/'
+    | '/api/public/hooks/generate-briefs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicHooksGenerateBriefsRoute: typeof ApiPublicHooksGenerateBriefsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -263,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardBriefingRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/public/hooks/generate-briefs': {
+      id: '/api/public/hooks/generate-briefs'
+      path: '/api/public/hooks/generate-briefs'
+      fullPath: '/api/public/hooks/generate-briefs'
+      preLoaderRoute: typeof ApiPublicHooksGenerateBriefsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -311,6 +332,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicHooksGenerateBriefsRoute: ApiPublicHooksGenerateBriefsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
