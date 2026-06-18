@@ -82,7 +82,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
     const gateway = createLovableAiGatewayProvider(apiKey);
 
-    const { experimental_output: output } = await generateText({
+    const { output } = await generateText({
       model: gateway("google/gemini-2.5-flash"),
       system: SYSTEM_PROMPT,
       prompt: `Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.
@@ -92,7 +92,7 @@ Founder: ${profile?.full_name ?? "the founder"}
 ${businessContext}
 
 Generate today's morning brief.`,
-      experimental_output: Output.object({ schema: BriefSchema }),
+      output: Output.object({ schema: BriefSchema }),
     });
 
     const today = new Date().toISOString().slice(0, 10);
