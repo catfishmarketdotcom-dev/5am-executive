@@ -97,24 +97,32 @@ Generate today's morning brief.`,
 
     const today = new Date().toISOString().slice(0, 10);
 
-    // Upsert today's brief
-    const { data: brief, error: briefError } = await supabase
+    const briefPayload = {
+      user_id: userId,
+      brief_date: today,
+      status: "ready",
+      summary: output.summary,
+      top_opportunity: output.top_opportunity,
+      biggest_risk: output.biggest_risk,
+      todays_three: output.todays_three,
+      revenue_snapshot: output.revenue_snapshot,
+    };
+
+    const { data: existing } = await supabase
       .from("briefs")
-      .upsert(
-        {
-          user_id: userId,
-          brief_date: today,
-          status: "ready",
-          summary: output.summary,
-          top_opportunity: output.top_opportunity,
-          biggest_risk: output.biggest_risk,
-          todays_three: output.todays_three,
-          revenue_snapshot: output.revenue_snapshot,
-        },
-        { onConflict: "user_id,brief_date" },
-      )
-      .select()
-      .single();
+      .select("id")
+      .eq("user_id", userId)
+      .eq("brief_date", today)
+      .maybeSingle();
+
+    const { data: brief, error: briefError } = existing
+      ? await supabase
+          .from("briefs")
+          .update(briefPayload)
+          .eq("id", existing.id)
+          .select()
+          .single()
+      : await supabase.from("briefs").insert(briefPayload).select().single();
 
     if (briefError) throw briefError;
 
