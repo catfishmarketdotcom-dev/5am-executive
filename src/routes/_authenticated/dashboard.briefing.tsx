@@ -1,65 +1,219 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Sunrise } from "lucide-react";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Sunrise, Loader2, RefreshCw, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import {
+  profileQuery,
+  businessQuery,
+  latestBriefQuery,
+  opportunitiesQuery,
+  tasksQuery,
+} from "@/lib/queries";
+import { generateBrief } from "@/lib/briefs.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/briefing")({
   head: () => ({ meta: [{ title: "Morning Brief — 5AM CEO" }] }),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(profileQuery()),
+      context.queryClient.ensureQueryData(businessQuery()),
+      context.queryClient.ensureQueryData(latestBriefQuery()),
+      context.queryClient.ensureQueryData(opportunitiesQuery()),
+      context.queryClient.ensureQueryData(tasksQuery()),
+    ]);
+  },
   component: Briefing,
 });
 
 function Briefing() {
+  const { data: profile } = useSuspenseQuery(profileQuery());
+  const { data: business } = useSuspenseQuery(businessQuery());
+  const { data: brief } = useSuspenseQuery(latestBriefQuery());
+  const { data: opportunities } = useSuspenseQuery(opportunitiesQuery());
+  const { data: tasks } = useSuspenseQuery(tasksQuery());
+  const qc = useQueryClient();
+  const generate = useServerFn(generateBrief);
+
+  const mutation = useMutation({
+    mutationFn: () => generate(),
+    onSuccess: async () => {
+      toast.success("Your morning brief is ready.");
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["briefs"] }),
+        qc.invalidateQueries({ queryKey: ["opportunities"] }),
+        qc.invalidateQueries({ queryKey: ["tasks"] }),
+      ]);
+    },
+    onError: (e: unknown) => {
+      const msg = e instanceof Error ? e.message : "Failed to generate brief";
+      toast.error(msg);
+    },
+  });
+
+  if (profile && !profile.onboarded_at) return <Navigate to="/onboarding" />;
+
+  const firstName = profile?.full_name?.split(" ")[0] ?? business?.name ?? "founder";
+  const todaysThree = Array.isArray(brief?.todays_three)
+    ? (brief!.todays_three as { title: string; detail: string }[])
+    : [];
+  const revenue = (brief?.revenue_snapshot ?? {}) as {
+    forecast?: string;
+    confidence?: string;
+    note?: string;
+  };
+  const briefDate = brief
+    ? new Date(brief.brief_date + "T00:00").toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+
   return (
     <div className="mx-auto max-w-3xl">
-      <header className="mb-10 text-center">
-        <Sunrise className="mx-auto h-6 w-6 text-gold" strokeWidth={1.5} />
-        <p className="mt-3 text-xs uppercase tracking-[0.25em] text-gold">
-          Delivered 04:59 AM
-        </p>
-        <h1 className="mt-3 font-display text-5xl tracking-tight">Good morning, Alex.</h1>
-        <p className="mt-3 text-muted-foreground">
-          Two opportunities worth your attention. One quiet risk. Three decisions for today.
-        </p>
-      </header>
+      <div className="mb-6 flex items-center justify-between">
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Dashboard
+        </Link>
+        <button
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+          className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2 text-xs font-medium uppercase tracking-wider transition hover:border-gold hover:text-gold disabled:opacity-50"
+        >
+          {mutation.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
+          {brief ? "Regenerate" : "Generate brief"}
+        </button>
+      </div>
 
-      <article className="space-y-10 rounded-sm border border-border bg-surface p-10 shadow-elegant">
-        <Section title="Today's top opportunity">
-          <p>
-            <strong className="text-foreground">Lumen Robotics</strong> sent an inbound
-            requesting a consulting retainer ($36K/yr). Marcus rates it 79% likely to
-            close if you reply within 36 hours. Draft is ready in your inbox.
-          </p>
-        </Section>
+      {!brief ? (
+        <EmptyState
+          loading={mutation.isPending}
+          onGenerate={() => mutation.mutate()}
+          name={firstName}
+        />
+      ) : (
+        <>
+          <header className="mb-10 text-center">
+            <Sunrise className="mx-auto h-6 w-6 text-gold" strokeWidth={1.5} />
+            <p className="mt-3 text-xs uppercase tracking-[0.25em] text-gold">
+              {briefDate} · Delivered 05:00 AM
+            </p>
+            <h1 className="mt-3 font-display text-5xl tracking-tight">
+              Good morning, {firstName}.
+            </h1>
+            {brief.summary && (
+              <p className="mx-auto mt-3 max-w-xl text-muted-foreground">{brief.summary}</p>
+            )}
+          </header>
 
-        <Section title="Today's biggest risk">
-          <p>
-            Engineering velocity dropped 14% this week. Theo traced it to a code-review
-            bottleneck on the platform team. His proposed plan: pair-review windows and
-            a temporary on-call rotation. Approve to dispatch.
-          </p>
-        </Section>
+          <article className="space-y-10 rounded-sm border border-border bg-surface p-10 shadow-elegant">
+            <Section title="Today's top opportunity">
+              <p>{brief.top_opportunity ?? "—"}</p>
+            </Section>
 
-        <Section title="Top 3 priorities">
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>Reply to Lumen Robotics inbound.</li>
-            <li>Approve Q4 hiring plan — Elena cleared two unlocks.</li>
-            <li>Decide on UK Department of Health tender by Thursday.</li>
-          </ol>
-        </Section>
+            <Section title="Today's biggest risk">
+              <p>{brief.biggest_risk ?? "—"}</p>
+            </Section>
 
-        <Section title="Revenue">
-          <p>
-            Pipeline up 12% MoM. Forecast quarter close: <span className="text-gold">$214K</span>{" "}
-            (79% confidence). Two stalled deals re-engaged overnight.
-          </p>
-        </Section>
+            <Section title="Top 3 decisions">
+              <ol className="list-decimal space-y-3 pl-5">
+                {todaysThree.map((t, i) => (
+                  <li key={i}>
+                    <span className="text-foreground">{t.title}.</span>{" "}
+                    <span className="text-muted-foreground">{t.detail}</span>
+                  </li>
+                ))}
+              </ol>
+            </Section>
 
-        <Section title="A word from Avery">
-          <p className="italic">
-            "You don't need to do more today, you need to decide three things. Reply,
-            approve, choose. The rest of the team will execute on whatever you greenlight
-            before lunch."
-          </p>
-        </Section>
-      </article>
+            {(revenue.forecast || revenue.note) && (
+              <Section title="Revenue">
+                <p>
+                  {revenue.note}{" "}
+                  {revenue.forecast && (
+                    <>
+                      Forecast: <span className="text-gold">{revenue.forecast}</span>
+                      {revenue.confidence && ` (${revenue.confidence})`}.
+                    </>
+                  )}
+                </p>
+              </Section>
+            )}
+
+            {opportunities.length > 0 && (
+              <Section title="On the table">
+                <ul className="space-y-3">
+                  {opportunities.slice(0, 5).map((o) => (
+                    <li key={o.id} className="flex items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <p className="text-foreground">{o.title}</p>
+                        <p className="text-sm">{o.summary}</p>
+                      </div>
+                      <span className="shrink-0 font-display text-gold">
+                        {Number(o.score).toFixed(0)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {tasks.length > 0 && (
+              <Section title="Dispatched to your team">
+                <ul className="space-y-2">
+                  {tasks.slice(0, 6).map((t) => (
+                    <li key={t.id}>
+                      <span className="text-foreground">{t.agent}:</span> {t.title}
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+          </article>
+        </>
+      )}
+    </div>
+  );
+}
+
+function EmptyState({
+  loading,
+  onGenerate,
+  name,
+}: {
+  loading: boolean;
+  onGenerate: () => void;
+  name: string;
+}) {
+  return (
+    <div className="rounded-sm border border-dashed border-border bg-surface p-16 text-center">
+      <Sunrise className="mx-auto h-8 w-8 text-gold" strokeWidth={1.5} />
+      <h2 className="mt-4 font-display text-3xl">No brief yet, {name}.</h2>
+      <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+        Your executive team is standing by. Generate your first brief now — it takes about 20
+        seconds.
+      </p>
+      <button
+        onClick={onGenerate}
+        disabled={loading}
+        className="mt-6 inline-flex items-center gap-2 rounded-sm bg-gold px-6 py-3 text-sm font-medium text-gold-foreground shadow-gold-glow transition hover:opacity-90 disabled:opacity-60"
+      >
+        {loading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" /> Synthesizing brief…
+          </>
+        ) : (
+          <>Generate brief now</>
+        )}
+      </button>
     </div>
   );
 }
