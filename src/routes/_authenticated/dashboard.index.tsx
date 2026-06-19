@@ -10,7 +10,7 @@ import {
   Activity,
   Sunrise,
 } from "lucide-react";
-import { agents } from "@/lib/mock-data";
+import { agents } from "@/lib/agents";
 import {
   profileQuery,
   businessQuery,
