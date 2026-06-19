@@ -5,6 +5,7 @@ import { CheckCircle2, Pencil, Loader2, Trash2, Plus } from "lucide-react";
 import { tasksQuery } from "@/lib/queries";
 import { resolveAgent, agents } from "@/lib/agents";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/tasks")({
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/tasks")({
   component: Tasks,
 });
 
-type TaskRow = NonNullable<Awaited<ReturnType<NonNullable<ReturnType<typeof tasksQuery>["queryFn"]>>>>[number];
+type TaskRow = Tables<"tasks">;
 
 function Tasks() {
   const { data: tasks } = useSuspenseQuery(tasksQuery());
