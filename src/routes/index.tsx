@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Sunrise, Brain, Clock, ShieldCheck } from "lucide-react";
 import heroBoardroom from "@/assets/hero-boardroom.jpg";
-import { agents } from "@/lib/mock-data";
+import { agents } from "@/lib/agents";
 
 export const Route = createFileRoute("/")({
   head: () => ({
