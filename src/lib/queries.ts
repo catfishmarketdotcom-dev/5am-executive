@@ -64,7 +64,7 @@ export const opportunitiesQuery = () =>
         .select("*")
         .eq("user_id", u.user.id)
         .order("score", { ascending: false })
-        .limit(20);
+        .limit(50);
       if (error) throw error;
       return data ?? [];
     },
@@ -82,6 +82,23 @@ export const tasksQuery = () =>
         .eq("user_id", u.user.id)
         .order("priority", { ascending: true })
         .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+export const agentLogsQuery = (limit = 50) =>
+  queryOptions({
+    queryKey: ["agent_logs", limit],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return [];
+      const { data, error } = await supabase
+        .from("agent_logs")
+        .select("*")
+        .eq("user_id", u.user.id)
+        .order("created_at", { ascending: false })
+        .limit(limit);
       if (error) throw error;
       return data ?? [];
     },
