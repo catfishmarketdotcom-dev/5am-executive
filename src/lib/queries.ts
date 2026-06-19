@@ -103,3 +103,18 @@ export const agentLogsQuery = (limit = 50) =>
       return data ?? [];
     },
   });
+
+export const agentSettingsQuery = () =>
+  queryOptions({
+    queryKey: ["agent_settings"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return [];
+      const { data, error } = await supabase
+        .from("agent_settings")
+        .select("*")
+        .eq("user_id", u.user.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });

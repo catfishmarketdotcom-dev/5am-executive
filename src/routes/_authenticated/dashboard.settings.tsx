@@ -1,81 +1,450 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { agents } from "@/lib/agents";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Loader2, Save, Settings as SettingsIcon } from "lucide-react";
+import { agents, type AgentRole } from "@/lib/agents";
+import {
+  profileQuery,
+  businessQuery,
+  agentSettingsQuery,
+} from "@/lib/queries";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/settings")({
   head: () => ({ meta: [{ title: "Settings — 5AM CEO" }] }),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(profileQuery()),
+      context.queryClient.ensureQueryData(businessQuery()),
+      context.queryClient.ensureQueryData(agentSettingsQuery()),
+    ]);
+  },
   component: Settings,
 });
 
+const STAGES = ["Idea", "Pre-revenue", "Early revenue", "Scaling", "Profitable"];
+const SECTORS = ["SaaS", "Agency", "E-commerce", "Consulting", "Creator / Media", "Other"];
+const GOALS = [
+  "Grow revenue",
+  "Raise capital",
+  "Hire team",
+  "Launch product",
+  "Improve retention",
+  "Expand to new markets",
+];
+const CHANNELS = [
+  "LinkedIn",
+  "X / Twitter",
+  "Newsletter",
+  "Cold outbound",
+  "Inbound SEO",
+  "Partnerships",
+];
+
+function toggle<T>(arr: T[], v: T) {
+  return arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+}
+
 function Settings() {
+  const { data: profile } = useSuspenseQuery(profileQuery());
+  const { data: business } = useSuspenseQuery(businessQuery());
+
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-3xl py-16 text-center text-muted-foreground">
+        Sign in required.
+      </div>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-3xl space-y-10">
+    <div className="mx-auto max-w-3xl space-y-12">
       <header className="border-b border-border/50 pb-8">
         <p className="text-xs uppercase tracking-[0.2em] text-gold">Tune your team</p>
-        <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">AI Settings</h1>
+        <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">Settings</h1>
+        <p className="mt-2 text-muted-foreground">
+          Update your business profile, wake-up time, and how each AI executive thinks.
+        </p>
       </header>
 
-      <section className="rounded-sm border border-border bg-surface">
-        <div className="border-b border-border/50 px-6 py-4">
-          <p className="text-sm font-medium">Strategic focus</p>
-          <p className="text-xs text-muted-foreground">
-            Bias the team toward what matters this quarter.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 p-6">
-          {["Growth", "Sales", "Efficiency", "Content", "Fundraising", "Operations"].map(
-            (f, i) => (
-              <button
-                key={f}
-                className={
-                  "rounded-full border px-4 py-1.5 text-sm transition " +
-                  (i === 0
-                    ? "border-gold bg-gold/10 text-gold"
-                    : "border-border text-muted-foreground hover:border-gold/40 hover:text-foreground")
-                }
-              >
-                {f}
-              </button>
-            ),
-          )}
-        </div>
-      </section>
+      <BusinessForm business={business} />
+      <ProfileForm profile={profile} />
+      <AgentsForm />
 
-      <section className="rounded-sm border border-border bg-surface">
-        <div className="border-b border-border/50 px-6 py-4">
-          <p className="text-sm font-medium">Agents</p>
-          <p className="text-xs text-muted-foreground">
-            Pause any executive or adjust how aggressive they are.
-          </p>
-        </div>
-        <ul className="divide-y divide-border/50">
-          {agents.map((a) => (
-            <li key={a.id} className="flex items-center justify-between px-6 py-4">
-              <div className="flex items-center gap-3">
-                <a.icon className="h-4 w-4 text-gold" strokeWidth={1.75} />
-                <div>
-                  <p className="text-sm font-medium">
-                    {a.name} <span className="text-muted-foreground">· {a.title}</span>
-                  </p>
-                </div>
-              </div>
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                <span>Enabled</span>
-                <span className="relative h-5 w-9 rounded-full bg-gold/30">
-                  <span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-gold" />
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-sm border border-border bg-surface p-6">
-        <p className="text-sm font-medium">Wake-up time</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Your brief is delivered just before this time.
-        </p>
-        <p className="mt-4 font-display text-5xl text-gold">05:00 AM</p>
-      </section>
+      <p className="text-xs text-muted-foreground">
+        Want a fresh start?{" "}
+        <Link to="/onboarding" className="text-gold hover:underline">
+          Re-run onboarding
+        </Link>
+      </p>
     </div>
+  );
+}
+
+function BusinessForm({ business }: { business: any }) {
+  const qc = useQueryClient();
+  const [name, setName] = useState(business?.name ?? "");
+  const [stage, setStage] = useState<string>(business?.stage ?? STAGES[1]);
+  const [sector, setSector] = useState<string>(business?.sector ?? SECTORS[0]);
+  const [goals, setGoals] = useState<string[]>(business?.goals ?? []);
+  const [channels, setChannels] = useState<string[]>(business?.channels ?? []);
+  const [constraints, setConstraints] = useState(business?.constraints ?? "");
+  const [voiceNotes, setVoiceNotes] = useState(business?.voice_notes ?? "");
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Not signed in");
+      const payload = {
+        user_id: u.user.id,
+        name,
+        stage,
+        sector,
+        goals,
+        channels,
+        constraints,
+        voice_notes: voiceNotes,
+      };
+      const { error } = business
+        ? await supabase.from("businesses").update(payload).eq("id", business.id)
+        : await supabase.from("businesses").insert(payload);
+      if (error) throw error;
+      toast.success("Business profile saved");
+      qc.invalidateQueries({ queryKey: ["business"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Section title="Business profile" subtitle="Context every agent uses to tailor your brief.">
+      <Field label="Business name">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+        />
+      </Field>
+      <Field label="Stage">
+        <div className="flex flex-wrap gap-2">
+          {STAGES.map((s) => (
+            <Pill key={s} active={stage === s} onClick={() => setStage(s)}>
+              {s}
+            </Pill>
+          ))}
+        </div>
+      </Field>
+      <Field label="Sector">
+        <div className="flex flex-wrap gap-2">
+          {SECTORS.map((s) => (
+            <Pill key={s} active={sector === s} onClick={() => setSector(s)}>
+              {s}
+            </Pill>
+          ))}
+        </div>
+      </Field>
+      <Field label="Goals">
+        <div className="flex flex-wrap gap-2">
+          {GOALS.map((g) => (
+            <Pill key={g} active={goals.includes(g)} onClick={() => setGoals(toggle(goals, g))}>
+              {g}
+            </Pill>
+          ))}
+        </div>
+      </Field>
+      <Field label="Channels">
+        <div className="flex flex-wrap gap-2">
+          {CHANNELS.map((c) => (
+            <Pill
+              key={c}
+              active={channels.includes(c)}
+              onClick={() => setChannels(toggle(channels, c))}
+            >
+              {c}
+            </Pill>
+          ))}
+        </div>
+      </Field>
+      <Field label="Constraints">
+        <textarea
+          value={constraints}
+          onChange={(e) => setConstraints(e.target.value)}
+          rows={3}
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+        />
+      </Field>
+      <Field label="Voice notes (tone, style, taboos)">
+        <textarea
+          value={voiceNotes}
+          onChange={(e) => setVoiceNotes(e.target.value)}
+          rows={3}
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+        />
+      </Field>
+      <SaveButton onClick={save} loading={saving} />
+    </Section>
+  );
+}
+
+function ProfileForm({ profile }: { profile: any }) {
+  const qc = useQueryClient();
+  const [fullName, setFullName] = useState(profile.full_name ?? "");
+  const [wakeHour, setWakeHour] = useState<number>(profile.wake_hour ?? 5);
+  const [timezone, setTimezone] = useState<string>(
+    profile.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
+  );
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ full_name: fullName, wake_hour: wakeHour, timezone })
+        .eq("id", profile.id);
+      if (error) throw error;
+      toast.success("Profile saved");
+      qc.invalidateQueries({ queryKey: ["profile"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Section title="You" subtitle="Your name, timezone, and when the brief is delivered.">
+      <Field label="Full name">
+        <input
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+        />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Wake hour (0-23)">
+          <input
+            type="number"
+            min={0}
+            max={23}
+            value={wakeHour}
+            onChange={(e) => setWakeHour(Math.max(0, Math.min(23, Number(e.target.value))))}
+            className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+          />
+        </Field>
+        <Field label="Timezone (IANA)">
+          <input
+            value={timezone}
+            onChange={(e) => setTimezone(e.target.value)}
+            placeholder="America/Los_Angeles"
+            className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+          />
+        </Field>
+      </div>
+      <SaveButton onClick={save} loading={saving} />
+    </Section>
+  );
+}
+
+function AgentsForm() {
+  const qc = useQueryClient();
+  const { data: settings } = useSuspenseQuery(agentSettingsQuery());
+
+  // Local editable state keyed by agent id
+  type Row = { enabled: boolean; custom_prompt: string };
+  const [rows, setRows] = useState<Record<AgentRole, Row>>(() => {
+    const init = {} as Record<AgentRole, Row>;
+    for (const a of agents) {
+      const s = settings.find((x) => x.agent === a.id);
+      init[a.id] = { enabled: s?.enabled ?? true, custom_prompt: s?.custom_prompt ?? "" };
+    }
+    return init;
+  });
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  // Re-sync if server settings change
+  useEffect(() => {
+    setRows((prev) => {
+      const next = { ...prev };
+      for (const a of agents) {
+        const s = settings.find((x) => x.agent === a.id);
+        next[a.id] = {
+          enabled: s?.enabled ?? next[a.id]?.enabled ?? true,
+          custom_prompt: s?.custom_prompt ?? next[a.id]?.custom_prompt ?? "",
+        };
+      }
+      return next;
+    });
+  }, [settings]);
+
+  async function save(agentId: AgentRole) {
+    setSavingId(agentId);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Not signed in");
+      const row = rows[agentId];
+      const { error } = await supabase.from("agent_settings").upsert(
+        {
+          user_id: u.user.id,
+          agent: agentId,
+          enabled: row.enabled,
+          custom_prompt: row.custom_prompt || null,
+        },
+        { onConflict: "user_id,agent" },
+      );
+      if (error) throw error;
+      toast.success("Agent updated");
+      qc.invalidateQueries({ queryKey: ["agent_settings"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  return (
+    <Section
+      title="Agents"
+      subtitle="Pause any executive, or give them a custom prompt that shapes their voice and focus."
+    >
+      <ul className="divide-y divide-border/50">
+        {agents.map((a) => {
+          const row = rows[a.id];
+          return (
+            <li key={a.id} className="space-y-3 py-5 first:pt-0 last:pb-0">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <a.icon className="h-4 w-4 text-gold" strokeWidth={1.75} />
+                  <div>
+                    <p className="text-sm font-medium">
+                      {a.name}{" "}
+                      <span className="text-muted-foreground">· {a.title}</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{a.blurb}</p>
+                  </div>
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={row.enabled}
+                    onChange={(e) =>
+                      setRows((r) => ({ ...r, [a.id]: { ...r[a.id], enabled: e.target.checked } }))
+                    }
+                  />
+                  <span className={"relative h-5 w-9 rounded-full transition " + (row.enabled ? "bg-gold/60" : "bg-border")}>
+                    <span
+                      className={
+                        "absolute top-0.5 h-4 w-4 rounded-full bg-foreground transition " +
+                        (row.enabled ? "right-0.5" : "left-0.5")
+                      }
+                    />
+                  </span>
+                  <span>{row.enabled ? "Enabled" : "Paused"}</span>
+                </label>
+              </div>
+              <textarea
+                value={row.custom_prompt}
+                onChange={(e) =>
+                  setRows((r) => ({ ...r, [a.id]: { ...r[a.id], custom_prompt: e.target.value } }))
+                }
+                rows={3}
+                placeholder={`Custom prompt for ${a.name} (optional). Used in addition to the default persona.`}
+                className="w-full rounded-sm border border-border bg-background px-3 py-2.5 font-mono text-xs outline-none focus:border-gold/60"
+              />
+              <div className="flex justify-end">
+                <SaveButton onClick={() => save(a.id)} loading={savingId === a.id} small />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+function Section({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-sm border border-border bg-surface">
+      <div className="border-b border-border/50 px-6 py-4">
+        <div className="flex items-center gap-2">
+          <SettingsIcon className="h-4 w-4 text-gold" strokeWidth={1.75} />
+          <p className="text-sm font-medium">{title}</p>
+        </div>
+        {subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}
+      </div>
+      <div className="space-y-5 p-6">{children}</div>
+    </section>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+function Pill({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        "rounded-full border px-3 py-1.5 text-xs transition " +
+        (active
+          ? "border-gold/60 bg-gold/10 text-gold"
+          : "border-border bg-background text-muted-foreground hover:text-foreground")
+      }
+    >
+      {children}
+    </button>
+  );
+}
+
+function SaveButton({
+  onClick,
+  loading,
+  small,
+}: {
+  onClick: () => void;
+  loading: boolean;
+  small?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={loading}
+      className={
+        "inline-flex items-center gap-2 rounded-sm bg-gold font-medium text-gold-foreground transition hover:opacity-90 disabled:opacity-50 " +
+        (small ? "px-3 py-1.5 text-xs" : "px-5 py-2.5 text-sm")
+      }
+    >
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+      Save
+    </button>
   );
 }

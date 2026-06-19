@@ -72,9 +72,10 @@ export async function generateBriefForUser(
   const apiKey = process.env.LOVABLE_API_KEY;
   if (!apiKey) throw new Error("LOVABLE_API_KEY is not configured");
 
-  const [{ data: business }, { data: profile }] = await Promise.all([
+  const [{ data: business }, { data: profile }, { data: agentSettings }] = await Promise.all([
     supabase.from("businesses").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    supabase.from("agent_settings").select("agent, enabled, custom_prompt").eq("user_id", userId),
   ]);
 
   const businessContext = business
@@ -87,6 +88,18 @@ Constraints: ${business.constraints ?? "none stated"}
 Voice notes: ${business.voice_notes ?? "none"}`
     : "Business profile not yet completed — generate a generic but realistic demo brief.";
 
+  const enabledIds = new Set(
+    (agentSettings ?? []).filter((s) => s.enabled === false).map((s) => s.agent),
+  );
+  const pausedNote = enabledIds.size
+    ? `\n\nPaused agents (omit their contributions): ${Array.from(enabledIds).join(", ")}`
+    : "";
+  const customPrompts = (agentSettings ?? [])
+    .filter((s) => s.enabled !== false && s.custom_prompt)
+    .map((s) => `- ${s.agent}: ${s.custom_prompt}`)
+    .join("\n");
+  const customNote = customPrompts ? `\n\nFounder-tuned agent instructions:\n${customPrompts}` : "";
+
   const gateway = createLovableAiGatewayProvider(apiKey);
 
   const { output } = await generateText({
@@ -96,7 +109,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
 Founder: ${profile?.full_name ?? "the founder"}
 
-${businessContext}
+${businessContext}${pausedNote}${customNote}
 
 Generate today's morning brief.`,
     output: Output.object({ schema: BriefSchema }),
