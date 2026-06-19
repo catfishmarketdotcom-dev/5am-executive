@@ -52,6 +52,36 @@ export type Database = {
           },
         ]
       }
+      agent_settings: {
+        Row: {
+          agent: string
+          created_at: string
+          custom_prompt: string | null
+          enabled: boolean
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agent: string
+          created_at?: string
+          custom_prompt?: string | null
+          enabled?: boolean
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agent?: string
+          created_at?: string
+          custom_prompt?: string | null
+          enabled?: boolean
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       briefs: {
         Row: {
           biggest_risk: string | null
