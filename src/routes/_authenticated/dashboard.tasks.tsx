@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/tasks")({
   component: Tasks,
 });
 
-type TaskRow = Awaited<ReturnType<ReturnType<typeof tasksQuery>["queryFn"]>>[number];
+type TaskRow = NonNullable<Awaited<ReturnType<NonNullable<ReturnType<typeof tasksQuery>["queryFn"]>>>>[number];
 
 function Tasks() {
   const { data: tasks } = useSuspenseQuery(tasksQuery());
