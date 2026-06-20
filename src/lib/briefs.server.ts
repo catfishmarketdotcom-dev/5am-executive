@@ -2,6 +2,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { runScout } from "@/lib/scout.server";
 
 const BriefSchema = z.object({
   summary: z.string().describe("2-3 sentence executive summary of the day"),
@@ -100,6 +101,22 @@ Voice notes: ${business.voice_notes ?? "none"}`
     .join("\n");
   const customNote = customPrompts ? `\n\nFounder-tuned agent instructions:\n${customPrompts}` : "";
 
+  // Rhea sweeps the live web first so Avery synthesizes real signals, not vibes.
+  const scoutResult = enabledIds.has("scout")
+    ? { opportunities: [] as Awaited<ReturnType<typeof runScout>>["opportunities"] }
+    : await runScout(business).catch((err) => {
+        console.error("[briefs] scout failed", err);
+        return { opportunities: [] as Awaited<ReturnType<typeof runScout>>["opportunities"] };
+      });
+  const scoutNote = scoutResult.opportunities.length
+    ? `\n\nLive intel from Rhea (Scout) — pulled from the open web in the last 7 days. Weave the strongest ones into the brief and include them in the opportunities list with source_agent="Scout":\n${scoutResult.opportunities
+        .map(
+          (o, i) =>
+            `${i + 1}. [${o.category}] ${o.title} (score ${o.score}) — ${o.summary}\n   src: ${o.source_url}`,
+        )
+        .join("\n")}`
+    : "";
+
   const gateway = createLovableAiGatewayProvider(apiKey);
 
   const { output } = await generateText({
@@ -109,7 +126,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
 Founder: ${profile?.full_name ?? "the founder"}
 
-${businessContext}${pausedNote}${customNote}
+${businessContext}${pausedNote}${customNote}${scoutNote}
 
 Generate today's morning brief.`,
     output: Output.object({ schema: BriefSchema }),
