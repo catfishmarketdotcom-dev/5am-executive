@@ -454,3 +454,111 @@ function SaveButton({
     </button>
   );
 }
+
+const KEYWORD_KINDS = [
+  { id: "brand", label: "Brand" },
+  { id: "competitor", label: "Competitor" },
+  { id: "product", label: "Product" },
+  { id: "topic", label: "Topic" },
+] as const;
+
+function KeywordsForm() {
+  const qc = useQueryClient();
+  const { data: keywords } = useSuspenseQuery(monitorKeywordsQuery());
+  const [text, setText] = useState("");
+  const [kind, setKind] = useState<(typeof KEYWORD_KINDS)[number]["id"]>("brand");
+  const [adding, setAdding] = useState(false);
+
+  async function add() {
+    const keyword = text.trim();
+    if (!keyword) return;
+    setAdding(true);
+    try {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) throw new Error("Not signed in");
+      const { error } = await supabase
+        .from("monitor_keywords")
+        .insert({ user_id: u.user.id, keyword, kind });
+      if (error) throw error;
+      setText("");
+      toast.success("Keyword added");
+      qc.invalidateQueries({ queryKey: ["monitor_keywords"] });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Add failed");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function remove(id: string) {
+    const { error } = await supabase.from("monitor_keywords").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    qc.invalidateQueries({ queryKey: ["monitor_keywords"] });
+  }
+
+  return (
+    <Section
+      title="Social listening keywords"
+      subtitle="Iris (Social CEO) sweeps Reddit, X, and the open web for these terms and lands mentions in your inbox."
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder="e.g. your brand, a competitor, a product term"
+          className="min-w-[240px] flex-1 rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+        />
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as typeof kind)}
+          className="rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none"
+        >
+          {KEYWORD_KINDS.map((k) => (
+            <option key={k.id} value={k.id}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+        <button
+          onClick={add}
+          disabled={adding || !text.trim()}
+          className="inline-flex items-center gap-1.5 rounded-sm bg-gold px-4 py-2.5 text-sm font-medium text-gold-foreground hover:opacity-90 disabled:opacity-50"
+        >
+          {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+          Add
+        </button>
+      </div>
+
+      {keywords.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          No keywords yet. Add at least one for the sweep to find anything.
+        </p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {keywords.map((k) => (
+            <li key={k.id}>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background py-1 pl-3 pr-1.5 text-xs">
+                <span className="font-medium">{k.keyword}</span>
+                <span className="text-muted-foreground">· {k.kind}</span>
+                <button
+                  onClick={() => remove(k.id)}
+                  className="grid h-5 w-5 place-items-center rounded-full text-muted-foreground hover:bg-surface hover:text-foreground"
+                  aria-label={`Remove ${k.keyword}`}
+                >
+                  <XIcon className="h-3 w-3" />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
