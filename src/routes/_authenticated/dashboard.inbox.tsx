@@ -17,7 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { mentionsQuery } from "@/lib/queries";
 import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
 
-type Mention = ReturnType<typeof useSuspenseQuery<ReturnType<typeof mentionsQuery>>>["data"][number];
+type Mention = Awaited<ReturnType<ReturnType<typeof mentionsQuery>["queryFn"]>>[number];
 
 const TABS = [
   { key: "new", label: "New" },
