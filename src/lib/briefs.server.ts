@@ -117,6 +117,24 @@ Voice notes: ${business.voice_notes ?? "none"}`
         .join("\n")}`
     : "";
 
+  // Iris (Social CEO) — recent unhandled mentions from the open web
+  const { data: recentMentions } = await supabase
+    .from("mentions")
+    .select("platform,author,matched_keyword,sentiment,intent,urgency,score,summary,snippet,external_url")
+    .eq("user_id", userId)
+    .eq("status", "new")
+    .order("score", { ascending: false })
+    .limit(8);
+  const socialNote =
+    recentMentions && recentMentions.length
+      ? `\n\nLive social signals from Iris (Social CEO) — new mentions still in the inbox. Fold the highest-signal ones into today's brief and flag anything urgent:\n${recentMentions
+          .map(
+            (m, i) =>
+              `${i + 1}. [${m.platform}] ${m.matched_keyword ?? ""} — ${m.sentiment}/${m.intent} score ${m.score} :: ${m.summary ?? m.snippet}`,
+          )
+          .join("\n")}`
+      : "";
+
   const gateway = createLovableAiGatewayProvider(apiKey);
 
   const { output } = await generateText({
@@ -126,7 +144,8 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
 Founder: ${profile?.full_name ?? "the founder"}
 
-${businessContext}${pausedNote}${customNote}${scoutNote}
+${businessContext}${pausedNote}${customNote}${scoutNote}${socialNote}
+
 
 Generate today's morning brief.`,
     output: Output.object({ schema: BriefSchema }),
