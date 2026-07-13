@@ -166,6 +166,93 @@ export type Database = {
         }
         Relationships: []
       }
+      mentions: {
+        Row: {
+          author: string | null
+          created_at: string
+          external_url: string
+          id: string
+          intent: string | null
+          matched_keyword: string | null
+          platform: string
+          posted_at: string | null
+          score: number | null
+          sentiment: string | null
+          snippet: string
+          status: string
+          suggested_reply: string | null
+          summary: string | null
+          title: string | null
+          updated_at: string
+          urgency: number | null
+          user_id: string
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          external_url: string
+          id?: string
+          intent?: string | null
+          matched_keyword?: string | null
+          platform: string
+          posted_at?: string | null
+          score?: number | null
+          sentiment?: string | null
+          snippet: string
+          status?: string
+          suggested_reply?: string | null
+          summary?: string | null
+          title?: string | null
+          updated_at?: string
+          urgency?: number | null
+          user_id: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          external_url?: string
+          id?: string
+          intent?: string | null
+          matched_keyword?: string | null
+          platform?: string
+          posted_at?: string | null
+          score?: number | null
+          sentiment?: string | null
+          snippet?: string
+          status?: string
+          suggested_reply?: string | null
+          summary?: string | null
+          title?: string | null
+          updated_at?: string
+          urgency?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      monitor_keywords: {
+        Row: {
+          created_at: string
+          id: string
+          keyword: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          keyword: string
+          kind?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          keyword?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       opportunities: {
         Row: {
           brief_id: string | null

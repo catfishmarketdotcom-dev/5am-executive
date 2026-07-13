@@ -118,3 +118,40 @@ export const agentSettingsQuery = () =>
       return data ?? [];
     },
   });
+
+export const mentionsQuery = (status?: string) =>
+  queryOptions({
+    queryKey: ["mentions", status ?? "all"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return [];
+      let q = supabase
+        .from("mentions")
+        .select("*")
+        .eq("user_id", u.user.id)
+        .order("score", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (status) q = q.eq("status", status);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+export const monitorKeywordsQuery = () =>
+  queryOptions({
+    queryKey: ["monitor_keywords"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return [];
+      const { data, error } = await supabase
+        .from("monitor_keywords")
+        .select("*")
+        .eq("user_id", u.user.id)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
