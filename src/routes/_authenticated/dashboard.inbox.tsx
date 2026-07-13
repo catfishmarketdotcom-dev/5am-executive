@@ -17,7 +17,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { mentionsQuery } from "@/lib/queries";
 import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
 
-type Mention = Awaited<ReturnType<ReturnType<typeof mentionsQuery>["queryFn"]>>[number];
+type Mention = NonNullable<ReturnType<ReturnType<typeof mentionsQuery>["queryFn"] & {}>> extends Promise<infer R>
+  ? R extends Array<infer I>
+    ? I
+    : never
+  : never;
+
 
 const TABS = [
   { key: "new", label: "New" },
