@@ -14,9 +14,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { mentionsQuery } from "@/lib/queries";
+import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
 import type { Database } from "@/integrations/supabase/types";
 
 type Mention = Database["public"]["Tables"]["mentions"]["Row"];
+
 
 
 
