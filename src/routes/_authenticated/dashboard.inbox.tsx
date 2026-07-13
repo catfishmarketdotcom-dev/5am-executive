@@ -14,14 +14,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { mentionsQuery } from "@/lib/queries";
-import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
+import type { Database } from "@/integrations/supabase/types";
 
-type Mention = NonNullable<ReturnType<ReturnType<typeof mentionsQuery>["queryFn"] & {}>> extends Promise<infer R>
-  ? R extends Array<infer I>
-    ? I
-    : never
-  : never;
+type Mention = Database["public"]["Tables"]["mentions"]["Row"];
+
 
 
 const TABS = [
