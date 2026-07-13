@@ -7,6 +7,7 @@ import {
   Compass,
   CheckSquare,
   MessageSquare,
+  Inbox,
   Settings,
   Bell,
   Search,
@@ -19,12 +20,14 @@ import { profileQuery, businessQuery } from "@/lib/queries";
 const nav = [
   { to: "/dashboard", label: "Command Center", icon: LayoutDashboard, exact: true },
   { to: "/dashboard/briefing", label: "Morning Brief", icon: Sunrise },
+  { to: "/dashboard/inbox", label: "Social Inbox", icon: Inbox },
   { to: "/dashboard/team", label: "Executive Team", icon: Users },
   { to: "/dashboard/opportunities", label: "Opportunities", icon: Compass },
   { to: "/dashboard/tasks", label: "Tasks", icon: CheckSquare },
   { to: "/dashboard/conversations", label: "Agent Comms", icon: MessageSquare },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
+
 
 export function DashboardShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
