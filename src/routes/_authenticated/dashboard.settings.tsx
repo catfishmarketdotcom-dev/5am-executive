@@ -1,15 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, Settings as SettingsIcon } from "lucide-react";
+import { Loader2, Save, Settings as SettingsIcon, Plus, X as XIcon } from "lucide-react";
 import { agents, type AgentRole } from "@/lib/agents";
 import {
   profileQuery,
   businessQuery,
   agentSettingsQuery,
+  monitorKeywordsQuery,
 } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/_authenticated/dashboard/settings")({
   head: () => ({ meta: [{ title: "Settings — 5AM CEO" }] }),
@@ -18,10 +20,12 @@ export const Route = createFileRoute("/_authenticated/dashboard/settings")({
       context.queryClient.ensureQueryData(profileQuery()),
       context.queryClient.ensureQueryData(businessQuery()),
       context.queryClient.ensureQueryData(agentSettingsQuery()),
+      context.queryClient.ensureQueryData(monitorKeywordsQuery()),
     ]);
   },
   component: Settings,
 });
+
 
 const STAGES = ["Idea", "Pre-revenue", "Early revenue", "Scaling", "Profitable"];
 const SECTORS = ["SaaS", "Agency", "E-commerce", "Consulting", "Creator / Media", "Other"];
@@ -70,6 +74,7 @@ function Settings() {
 
       <BusinessForm business={business} />
       <ProfileForm profile={profile} />
+      <KeywordsForm />
       <AgentsForm />
 
       <p className="text-xs text-muted-foreground">
@@ -81,6 +86,7 @@ function Settings() {
     </div>
   );
 }
+
 
 function BusinessForm({ business }: { business: any }) {
   const qc = useQueryClient();
