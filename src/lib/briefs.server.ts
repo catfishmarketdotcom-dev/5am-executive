@@ -1,60 +1,51 @@
-import { generateText, Output } from "ai";
+import { generateText, Output, NoObjectGeneratedError } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { runScout } from "@/lib/scout.server";
 
+const AGENT_SOURCES = ["Scout", "Sales", "Research", "Content", "Finance", "Operations"] as const;
+const TASK_AGENTS = [...AGENT_SOURCES, "CEO"] as const;
+
+// NOTE: no .min/.max/enum bounds on Output schemas — Gemini rejects or post-hoc
+// fails them. State the limits in the prompt, clamp/normalize in code below.
 const BriefSchema = z.object({
   summary: z.string().describe("2-3 sentence executive summary of the day"),
   top_opportunity: z.string().describe("The single most important opportunity to act on today"),
   biggest_risk: z.string().describe("The single biggest risk to flag today"),
-  todays_three: z
-    .array(z.object({ title: z.string(), detail: z.string() }))
-    .min(3)
-    .max(3),
+  todays_three: z.array(z.object({ title: z.string(), detail: z.string() })),
   revenue_snapshot: z.object({
     forecast: z.string(),
     confidence: z.string(),
     note: z.string(),
   }),
-  opportunities: z
-    .array(
-      z.object({
-        title: z.string(),
-        summary: z.string(),
-        source_agent: z.enum([
-          "Scout",
-          "Sales",
-          "Research",
-          "Content",
-          "Finance",
-          "Operations",
-        ]),
-        score: z.number().min(0).max(100),
-      }),
-    )
-    .min(3)
-    .max(6),
-  tasks: z
-    .array(
-      z.object({
-        title: z.string(),
-        detail: z.string(),
-        agent: z.enum([
-          "Scout",
-          "Sales",
-          "Research",
-          "Content",
-          "Finance",
-          "Operations",
-          "CEO",
-        ]),
-        priority: z.number().int().min(1).max(5),
-      }),
-    )
-    .min(3)
-    .max(6),
+  opportunities: z.array(
+    z.object({
+      title: z.string(),
+      summary: z.string(),
+      source_agent: z.string(),
+      score: z.number(),
+    }),
+  ),
+  tasks: z.array(
+    z.object({
+      title: z.string(),
+      detail: z.string(),
+      agent: z.string(),
+      priority: z.number(),
+    }),
+  ),
 });
+
+type Brief = z.infer<typeof BriefSchema>;
+
+function normalizeAgent<T extends readonly string[]>(value: string, allowed: T, fallback: T[number]): T[number] {
+  const match = allowed.find((a) => a.toLowerCase() === value.trim().toLowerCase());
+  return (match ?? fallback) as T[number];
+}
+function clamp(n: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
 
 const SYSTEM_PROMPT = `You are Avery, the AI Chief of Staff for a solo founder. Each morning at 5 AM you synthesize overnight work from a virtual executive team:
 - Scout: scans markets and inbound for new opportunities
@@ -137,19 +128,54 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
   const gateway = createLovableAiGatewayProvider(apiKey);
 
-  const { output } = await generateText({
-    model: gateway("google/gemini-2.5-flash"),
-    system: SYSTEM_PROMPT,
-    prompt: `Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.
+  const userPrompt = `Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.
 
 Founder: ${profile?.full_name ?? "the founder"}
 
 ${businessContext}${pausedNote}${customNote}${scoutNote}${socialNote}
 
 
-Generate today's morning brief.`,
-    output: Output.object({ schema: BriefSchema }),
-  });
+Generate today's morning brief. Rules:
+- Exactly 3 items in "todays_three".
+- 3 to 6 items in "opportunities" and in "tasks".
+- opportunities[].source_agent MUST be one of: ${AGENT_SOURCES.join(", ")}.
+- tasks[].agent MUST be one of: ${TASK_AGENTS.join(", ")}.
+- opportunities[].score is an integer 0-100. tasks[].priority is an integer 1-5.`;
+
+  let output: Brief;
+  try {
+    const res = await generateText({
+      model: gateway("google/gemini-2.5-flash"),
+      system: SYSTEM_PROMPT,
+      prompt: userPrompt,
+      output: Output.object({ schema: BriefSchema }),
+    });
+    output = res.output;
+  } catch (err) {
+    if (NoObjectGeneratedError.isInstance(err) && err.text) {
+      // Fallback: strip fences and parse the raw text the model produced.
+      const cleaned = err.text.replace(/```json\s*/gi, "").replace(/```\s*/g, "").trim();
+      const start = cleaned.search(/[\{\[]/);
+      const end = cleaned.lastIndexOf("}");
+      const slice = start !== -1 && end !== -1 ? cleaned.slice(start, end + 1) : cleaned;
+      output = BriefSchema.parse(JSON.parse(slice));
+    } else {
+      throw err;
+    }
+  }
+
+  // Clamp & normalize so downstream inserts always satisfy DB constraints.
+  output.todays_three = output.todays_three.slice(0, 3);
+  output.opportunities = output.opportunities.slice(0, 6).map((o) => ({
+    ...o,
+    source_agent: normalizeAgent(o.source_agent, AGENT_SOURCES, "Scout"),
+    score: clamp(o.score, 0, 100),
+  }));
+  output.tasks = output.tasks.slice(0, 6).map((t) => ({
+    ...t,
+    agent: normalizeAgent(t.agent, TASK_AGENTS, "CEO"),
+    priority: clamp(t.priority, 1, 5),
+  }));
 
   const today = new Date().toISOString().slice(0, 10);
 
