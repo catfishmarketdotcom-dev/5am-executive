@@ -319,7 +319,7 @@ function Footer() {
     <footer className="border-t border-border/50 bg-background py-10">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-xs text-muted-foreground md:flex-row">
         <p>© {new Date().getFullYear()} 5AM CEO. The boardroom that never sleeps.</p>
-        <p className="font-mono uppercase tracking-wider">v0.1 · preview</p>
+        <p className="font-mono uppercase tracking-wider">v0.3 · private beta</p>
       </div>
     </footer>
   );
