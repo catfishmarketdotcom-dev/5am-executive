@@ -68,7 +68,7 @@ function Dashboard() {
           </h1>
           <p className="mt-2 text-muted-foreground">
             {brief
-              ? "Your team met overnight. Here's what matters today."
+              ? "Your team of eight met overnight — including Nova sweeping social mentions. Here's what matters today."
               : "Your team is ready. Generate your first morning brief."}
           </p>
         </div>
