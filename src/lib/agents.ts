@@ -6,6 +6,7 @@ import {
   PenLine,
   Wallet,
   Cog,
+  Radio,
   type LucideIcon,
 } from "lucide-react";
 
@@ -13,6 +14,7 @@ export type AgentRole =
   | "ceo"
   | "scout"
   | "research"
+  | "social"
   | "sales"
   | "content"
   | "finance"
@@ -56,6 +58,15 @@ export const agents: Agent[] = [
     blurb:
       "Tracks industry trends, competitor moves, and emerging tech relevant to your stage and sector.",
     icon: Microscope,
+  },
+  {
+    id: "social",
+    name: "Nova",
+    title: "Head of Social Intelligence",
+    initials: "NV",
+    blurb:
+      "Listens across Reddit, X, and the open web for brand mentions, buying intent, and reputation risks — with a reply drafted and ready.",
+    icon: Radio,
   },
   {
     id: "sales",
