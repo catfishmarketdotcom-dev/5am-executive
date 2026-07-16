@@ -1,6 +1,6 @@
 # 5AM CEO
 
-> A boardroom that runs the night shift. Seven AI executives meet while you sleep and deliver one decisive briefing at 5:00 AM.
+> A boardroom that runs the night shift. Eight AI executives meet while you sleep and deliver one decisive briefing at 5:00 AM.
 
 ---
 
@@ -20,15 +20,16 @@
 
 ## Product Overview
 
-5AM CEO is an AI executive agent platform for entrepreneurs, solopreneurs, and startups. Instead of hiring a full C-suite, users get a team of seven specialized AI agents that collaborate autonomously overnight and produce a single, actionable executive briefing every morning at 5:00 AM.
+5AM CEO is an AI executive agent platform for entrepreneurs, solopreneurs, and startups. Instead of hiring a full C-suite, users get a team of eight specialized AI agents that collaborate autonomously overnight and produce a single, actionable executive briefing every morning at 5:00 AM.
 
 ### The Agent Team
 
 | Agent | Name | Title | Core Responsibility |
 |---|---|---|---|
 | CEO | Avery | Chief Executive | Synthesizes all reports into the morning brief, prioritizes decisions, and flags what only the user can decide. |
-| Scout | Rhea | Opportunity Scout | Sweeps the web, tenders, and competitor signals for partnerships, deals, and market gaps. |
+| Scout | Rhea | Opportunity Scout | Sweeps the web, tenders, and competitor signals via Firecrawl for partnerships, deals, and market gaps. |
 | Research | Iris | Head of Research | Tracks industry trends, competitor moves, and emerging tech. |
+| Social | Nova | Head of Social Intelligence | Listens across Reddit, X, and the open web for brand mentions, buying intent, and reputation risks — drafts on-brand replies. |
 | Sales | Marcus | Head of Revenue | Scores leads, drafts outreach, predicts deal close probability. |
 | Content | Juno | Marketing Director | Drafts LinkedIn, X, and blog content tailored to the user's voice. |
 | Finance | Elena | Chief Financial Officer | Watches revenue, burn, runway, and flags financial risks. |
@@ -98,25 +99,26 @@ src/
 
 ## Current Status
 
-**Phase**: MVP — Design-first marketing site + dashboard shell
-**Status**: Frontend UI complete, all dashboard views wired. Backend and AI integration scaffolding in place.
-**Data**: Currently using mock data (`src/lib/mock-data.ts`). Real agent outputs, user data, and brief generation not yet live.
+**Phase**: Private beta — Auth, onboarding, brief generation, and social listening all live.
+**Status**: Milestones 1–2 complete. Scout is wired to real web data (Firecrawl). Nova (Social Intelligence) sweeps Reddit / X / open web and pushes mentions into a unified inbox and the morning brief.
+**Data**: Real user profiles, businesses, briefs, opportunities, tasks, agent logs, monitor keywords, and mentions in Postgres with RLS. No mock data left in the dashboard reads.
 
 ### What Works Today
-- Marketing landing page with full narrative, agent team showcase, and sample brief
-- Dashboard shell with navigation, sidebar, and command center layout
-- All dashboard views: Command Center, Briefing, Team, Opportunities, Tasks, Conversations, Settings
-- Supabase project configured with auth scaffolding
-- Dark theme, responsive design, mobile navigation
-- Gold-accented premium aesthetic throughout
+- Marketing landing page with full narrative, eight-agent showcase, and sample brief
+- Email + Google auth, 3-step onboarding wizard, editable in Settings
+- AI-generated morning brief (Lovable AI Gateway → Gemini 2.5 Flash) with orchestrated agent roles
+- Scout: live Firecrawl sweep → opportunities pipeline
+- Nova: keyword-driven Reddit / X / web listening → unified Social Inbox with sentiment, intent scoring, and AI-drafted replies (regeneratable by tone)
+- Editable agent prompts and task list in Settings
+- Command Center, Morning Brief, Social Inbox, Executive Team, Opportunities, Tasks, Agent Comms, Settings — all wired to real DB reads
+- Dark "Midnight Executive" theme, responsive design
 
-### What Is Placeholder
-- Briefing content is static mock data, not AI-generated
-- Agent "activity" and "conversations" are synthetic
-- User authentication flow is stubbed (links to `/dashboard` without login)
-- No real-time data, no cron/scheduler, no actual 5:00 AM delivery
-- Payment/subscription pages not built
-- No onboarding wizard for business profile capture
+### What Is Still Placeholder / In Progress
+- 5:00 AM cron scheduler (manual trigger works; pg_cron job pending)
+- Stripe billing and trial gating
+- Email / Telegram / WhatsApp brief delivery
+- Direct-reply back to Reddit / X from the Social Inbox (Copy works; send is next)
+- Meta / Google Business / WhatsApp connectors for the Social module (Reddit + X + open web live via Firecrawl)
 
 ---
 

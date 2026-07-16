@@ -83,9 +83,9 @@ function Hero() {
             <span className="block italic text-gold">while you sleep.</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
-            Seven specialised agents — CEO, Sales, Finance, Scout, Research, Content,
-            Operations — meet through the night and hand you a single, decisive briefing
-            at 5 AM. You wake up knowing exactly what matters today.
+            Eight specialised agents — CEO, Scout, Research, Social, Sales, Content,
+            Finance, Operations — meet through the night and hand you a single, decisive
+            briefing at 5 AM. You wake up knowing exactly what matters today.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -103,7 +103,7 @@ function Hero() {
           </div>
           <dl className="mt-12 grid grid-cols-3 gap-6 border-t border-border/50 pt-8">
             {[
-              { k: "7", v: "AI executives" },
+              { k: "8", v: "AI executives" },
               { k: "5:00", v: "delivered daily" },
               { k: "24/7", v: "always working" },
             ].map((s) => (
@@ -213,7 +213,7 @@ function Team() {
           <div className="max-w-2xl">
             <p className="mb-3 text-xs uppercase tracking-[0.2em] text-gold">The team</p>
             <h2 className="font-display text-4xl tracking-tight md:text-5xl">
-              Seven executives. One brief. Zero meetings.
+              Eight executives. One brief. Zero meetings.
             </h2>
           </div>
           <Link
@@ -319,7 +319,7 @@ function Footer() {
     <footer className="border-t border-border/50 bg-background py-10">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-xs text-muted-foreground md:flex-row">
         <p>© {new Date().getFullYear()} 5AM CEO. The boardroom that never sleeps.</p>
-        <p className="font-mono uppercase tracking-wider">v0.1 · preview</p>
+        <p className="font-mono uppercase tracking-wider">v0.3 · private beta</p>
       </div>
     </footer>
   );
