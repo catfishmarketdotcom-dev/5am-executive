@@ -1,3 +1,4 @@
+import { currentTenant, currentRole, canOperate, canReview } from "@/lib/organization-context";
 import { Button } from "@/components/ui/button";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -23,7 +24,7 @@ function Opps() {
   const cooldown = useExecutionCooldown("scout");
 
   const scoutMutation = useMutation({
-    mutationFn: () => scout(),
+    mutationFn: () => scout({ data: currentTenant() }),
     onSuccess: async (res) => {
       if (!res.success) { toast.error(res.error.message); return; }
       if (res.status === "paused") { toast.message("Rhea is paused. Enable Scout in Settings to run a sweep."); return; }
@@ -56,7 +57,7 @@ function Opps() {
         </div>
         <Button variant="ghost"
           onClick={() => scoutMutation.mutate()}
-          disabled={scoutMutation.isPending || cooldown.remaining > 0}
+          disabled={!canOperate(currentRole()) || scoutMutation.isPending || cooldown.remaining > 0}
           className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2 text-xs font-medium uppercase tracking-wider transition hover:border-gold hover:text-gold disabled:opacity-50"
         >
           {scoutMutation.isPending ? (
@@ -71,7 +72,7 @@ function Opps() {
 
       {scoutMutation.data && !scoutMutation.data.success && <p role="alert" className="text-sm text-destructive">{scoutMutation.data.error.message}</p>}
       {opportunities.length === 0 ? (
-        <EmptyState onScout={() => scoutMutation.mutate()} loading={scoutMutation.isPending || cooldown.remaining > 0} />
+        <EmptyState onScout={() => scoutMutation.mutate()} loading={!canOperate(currentRole()) || scoutMutation.isPending || cooldown.remaining > 0} />
       ) : (
         <div className="overflow-x-auto rounded-sm border border-border bg-surface">
           <table className="w-full text-sm">

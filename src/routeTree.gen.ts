@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as OrganizationInviteRouteImport } from './routes/organization-invite'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
@@ -19,6 +20,7 @@ import { Route as AuthenticatedDashboardBriefingRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardConversationsRouteImport } from './routes/_authenticated/dashboard.conversations'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
 import { Route as AuthenticatedDashboardOpportunitiesRouteImport } from './routes/_authenticated/dashboard.opportunities'
+import { Route as AuthenticatedDashboardOrganizationRouteImport } from './routes/_authenticated/dashboard.organization'
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTasksRouteImport } from './routes/_authenticated/dashboard.tasks'
 import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
@@ -36,6 +38,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizationInviteRoute = OrganizationInviteRouteImport.update({
+  id: '/organization-invite',
+  path: '/organization-invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
@@ -78,6 +85,12 @@ const AuthenticatedDashboardOpportunitiesRoute =
     path: '/opportunities',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardOrganizationRoute =
+  AuthenticatedDashboardOrganizationRouteImport.update({
+    id: '/organization',
+    path: '/organization',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardSettingsRoute =
   AuthenticatedDashboardSettingsRouteImport.update({
     id: '/settings',
@@ -106,12 +119,14 @@ const ApiPublicHooksGenerateBriefsRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/organization-invite': typeof OrganizationInviteRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/opportunities': typeof AuthenticatedDashboardOpportunitiesRoute
+  '/dashboard/organization': typeof AuthenticatedDashboardOrganizationRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
@@ -121,11 +136,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/organization-invite': typeof OrganizationInviteRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/dashboard/opportunities': typeof AuthenticatedDashboardOpportunitiesRoute
+  '/dashboard/organization': typeof AuthenticatedDashboardOrganizationRoute
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
@@ -137,12 +154,14 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/organization-invite': typeof OrganizationInviteRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
   '/_authenticated/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/_authenticated/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
   '/_authenticated/dashboard/opportunities': typeof AuthenticatedDashboardOpportunitiesRoute
+  '/_authenticated/dashboard/organization': typeof AuthenticatedDashboardOrganizationRoute
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRoute
@@ -154,12 +173,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/organization-invite'
     | '/dashboard'
     | '/onboarding'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
     | '/dashboard/inbox'
     | '/dashboard/opportunities'
+    | '/dashboard/organization'
     | '/dashboard/settings'
     | '/dashboard/tasks'
     | '/dashboard/team'
@@ -169,11 +190,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/organization-invite'
     | '/onboarding'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
     | '/dashboard/inbox'
     | '/dashboard/opportunities'
+    | '/dashboard/organization'
     | '/dashboard/settings'
     | '/dashboard/tasks'
     | '/dashboard/team'
@@ -184,12 +207,14 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/organization-invite'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
     | '/_authenticated/dashboard/briefing'
     | '/_authenticated/dashboard/conversations'
     | '/_authenticated/dashboard/inbox'
     | '/_authenticated/dashboard/opportunities'
+    | '/_authenticated/dashboard/organization'
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tasks'
     | '/_authenticated/dashboard/team'
@@ -201,6 +226,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  OrganizationInviteRoute: typeof OrganizationInviteRoute
   ApiPublicHooksGenerateBriefsRoute: typeof ApiPublicHooksGenerateBriefsRoute
 }
 
@@ -225,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organization-invite': {
+      id: '/organization-invite'
+      path: '/organization-invite'
+      fullPath: '/organization-invite'
+      preLoaderRoute: typeof OrganizationInviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/dashboard': {
@@ -276,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardOpportunitiesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/organization': {
+      id: '/_authenticated/dashboard/organization'
+      path: '/organization'
+      fullPath: '/dashboard/organization'
+      preLoaderRoute: typeof AuthenticatedDashboardOrganizationRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/settings': {
       id: '/_authenticated/dashboard/settings'
       path: '/settings'
@@ -312,6 +352,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardConversationsRoute: typeof AuthenticatedDashboardConversationsRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
   AuthenticatedDashboardOpportunitiesRoute: typeof AuthenticatedDashboardOpportunitiesRoute
+  AuthenticatedDashboardOrganizationRoute: typeof AuthenticatedDashboardOrganizationRoute
   AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardTasksRoute: typeof AuthenticatedDashboardTasksRoute
   AuthenticatedDashboardTeamRoute: typeof AuthenticatedDashboardTeamRoute
@@ -326,6 +367,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardInboxRoute: AuthenticatedDashboardInboxRoute,
     AuthenticatedDashboardOpportunitiesRoute:
       AuthenticatedDashboardOpportunitiesRoute,
+    AuthenticatedDashboardOrganizationRoute:
+      AuthenticatedDashboardOrganizationRoute,
     AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardTasksRoute: AuthenticatedDashboardTasksRoute,
     AuthenticatedDashboardTeamRoute: AuthenticatedDashboardTeamRoute,
@@ -354,6 +397,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  OrganizationInviteRoute: OrganizationInviteRoute,
   ApiPublicHooksGenerateBriefsRoute: ApiPublicHooksGenerateBriefsRoute,
 }
 export const routeTree = rootRouteImport

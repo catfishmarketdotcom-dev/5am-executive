@@ -1,3 +1,5 @@
+import { saveOrganizationRecord, deleteOrganizationRecord } from "@/lib/organization-records";
+import { currentRole, canAdminister } from "@/lib/organization-context";
 import { pageMeta } from "@/lib/page-meta";
 import { ExecutionAdmin } from "@/components/execution-admin";
 import { businessClock } from "@/lib/reliability";
@@ -73,14 +75,13 @@ function Settings() {
         <p className="text-xs uppercase tracking-[0.2em] text-gold">Tune your team</p>
         <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">Settings</h1>
         <p className="mt-2 text-muted-foreground">
-          Update your business profile, wake-up time, and how each AI executive thinks.
+          Manage your profile and executive team.
         </p>
       </header>
 
-      <BusinessForm business={business} />
+      {canAdminister(currentRole()) && <BusinessForm business={business} />}
       <ProfileForm profile={profile} />
-      <KeywordsForm />
-      <AgentsForm />
+      {canAdminister(currentRole()) && <><KeywordsForm /><AgentsForm /></>}
       <ExecutionAdmin />
 
       <p className="text-xs text-muted-foreground">
@@ -108,10 +109,7 @@ function BusinessForm({ business }: { business: any }) {
   async function save() {
     setSaving(true);
     try {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Not signed in");
       const payload = {
-        user_id: u.user.id,
         name,
         stage,
         sector,
@@ -120,10 +118,7 @@ function BusinessForm({ business }: { business: any }) {
         constraints,
         voice_notes: voiceNotes,
       };
-      const { error } = business
-        ? await supabase.from("businesses").update(payload).eq("id", business.id)
-        : await supabase.from("businesses").insert(payload);
-      if (error) throw error;
+      await saveOrganizationRecord("businesses", payload, business?.id);
       toast.success("Business profile saved");
       qc.invalidateQueries({ queryKey: ["business"] });
     } catch (e) {
@@ -231,7 +226,7 @@ function ProfileForm({ profile }: { profile: any }) {
   }
 
   return (
-    <Section title="You" subtitle="Your name, timezone, and when the brief is delivered.">
+    <Section title="You" subtitle="Your personal name and timezone. Organisation delivery timing is managed in Organisation settings.">
       <Field label="Full name">
         <input
           value={fullName}
@@ -298,19 +293,8 @@ function AgentsForm() {
   async function save(agentId: AgentRole) {
     setSavingId(agentId);
     try {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Not signed in");
       const row = rows[agentId];
-      const { error } = await supabase.from("agent_settings").upsert(
-        {
-          user_id: u.user.id,
-          agent: agentId,
-          enabled: row.enabled,
-          custom_prompt: row.custom_prompt || null,
-        },
-        { onConflict: "user_id,agent" },
-      );
-      if (error) throw error;
+      await saveOrganizationRecord("agent_settings", { agent: agentId, enabled: row.enabled, custom_prompt: row.custom_prompt || null });
       toast.success("Agent updated");
       qc.invalidateQueries({ queryKey: ["agent_settings"] });
     } catch (e) {
@@ -481,12 +465,7 @@ function KeywordsForm() {
     if (!keyword) return;
     setAdding(true);
     try {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Not signed in");
-      const { error } = await supabase
-        .from("monitor_keywords")
-        .insert({ user_id: u.user.id, keyword, kind });
-      if (error) throw error;
+      await saveOrganizationRecord("monitor_keywords", { keyword, kind });
       setText("");
       toast.success("Keyword added");
       qc.invalidateQueries({ queryKey: ["monitor_keywords"] });
@@ -498,8 +477,8 @@ function KeywordsForm() {
   }
 
   async function remove(id: string) {
-    const { error } = await supabase.from("monitor_keywords").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try { await deleteOrganizationRecord("monitor_keywords", id); }
+    catch (e) { return toast.error(e instanceof Error ? e.message : "Delete failed"); }
     qc.invalidateQueries({ queryKey: ["monitor_keywords"] });
   }
 

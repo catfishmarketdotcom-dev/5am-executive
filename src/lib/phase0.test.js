@@ -20,6 +20,7 @@ const { runScout, runScoutForUser } = await import("./scout.server");
 const { runSocialSweepForUser, regenerateReplyForMention } = await import("./social.server");
 const { generateBriefForUser } = await import("./briefs.server");
 
+const tenant = { organizationId: "00000000-0000-4000-8000-000000000010", businessId: "00000000-0000-4000-8000-000000000001" };
 const envNames = ["CRON_SECRET", "LOVABLE_CRON_SECRET", "LOVABLE_CRON_SECRET_PREVIOUS", "FIRECRAWL_API_KEY", "LOVABLE_API_KEY"];
 let savedEnv;
 beforeEach(() => {
@@ -34,14 +35,14 @@ function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000
   const reads = [];
   const client = { rpc(name, payload) {
     writes.push({ table: name, method: "rpc", payload });
-    const data = name === "p1_claim_brief" ? { status: "claimed", token: "00000000-0000-4000-8000-000000000002" }
-      : name === "p1_commit_brief" ? "00000000-0000-4000-8000-000000000003" : null;
+    const data = name === "p2_claim_brief" ? { status: "claimed", token: "00000000-0000-4000-8000-000000000002" }
+      : name === "p2_commit_brief" ? "00000000-0000-4000-8000-000000000003" : null;
     return Promise.resolve({ data, error: null });
   }, from(table) {
     reads.push(table);
-    const data = table === "agent_settings" ? settings : table === "businesses" ? business
-      : table === "profiles" ? { onboarded_at: "2026-11-21", full_name: "Test" }
-      : table === "briefs" ? { id: "brief-test" } : table === "monitor_keywords" ? [{ keyword: "Test" }] : [];
+    const data = table === "org_agent_settings" ? settings : table === "org_businesses" ? business
+      : table === "organizations" ? { name: "Test", timezone: "UTC" }
+      : table === "org_briefs" ? { id: "brief-test" } : table === "org_monitor_keywords" ? [{ keyword: "Test" }] : [];
     const result = { data, error: null };
     const query = { then(resolve) { return Promise.resolve(result).then(resolve); } };
     ["select", "eq", "in", "order", "limit", "maybeSingle", "single"].forEach(method => query[method] = () => query);
@@ -97,7 +98,7 @@ describe("Phase 0 security rules", () => {
     process.env['FIRECRAWL_API_KEY'] = "unit-test-key"; process.env['LOVABLE_API_KEY'] = "unit-test-key";
     expect((await runScout({ name: "Test", sector: "" })).error.code).toBe("MISSING_CONFIG");
     const { client } = fakeClient([], { name: "", sector: "SaaS" });
-    expect((await runSocialSweepForUser(client, "user-test")).error.code).toBe("MISSING_CONFIG");
+    expect((await runSocialSweepForUser(client, "user-test", tenant)).error.code).toBe("MISSING_CONFIG");
     expect(searches).toBe(0);
   });
   test("search, AI, rate-limit, and genuine no-results remain distinct", async () => {
@@ -111,11 +112,11 @@ describe("Phase 0 security rules", () => {
   });
   test("paused Scout, Social, replies, and CEO do not call providers or persist work", async () => {
     const { client, writes, reads } = fakeClient([{ agent: "scout", enabled: false }, { agent: "social", enabled: false }, { agent: "ceo", enabled: false }]);
-    expect((await runScoutForUser(client, "user-test")).status).toBe("paused");
-    expect((await runSocialSweepForUser(client, "user-test")).status).toBe("paused");
-    expect((await regenerateReplyForMention(client, "user-test", "mention-test", "friendly")).status).toBe("paused");
-    await expect(generateBriefForUser(client, "user-test")).rejects.toThrow("Avery is paused");
-    expect(reads.every(table => table === "agent_settings")).toBe(true);
+    expect((await runScoutForUser(client, "user-test", tenant)).status).toBe("paused");
+    expect((await runSocialSweepForUser(client, "user-test", tenant)).status).toBe("paused");
+    expect((await regenerateReplyForMention(client, "user-test", "mention-test", "friendly", tenant)).status).toBe("paused");
+    await expect(generateBriefForUser(client, "user-test", tenant)).rejects.toThrow("Avery is paused");
+    expect(reads.every(table => table === "org_agent_settings")).toBe(true);
     expect(searches).toBe(0); expect(modelCalls).toBe(0); expect(writes).toHaveLength(0);
   });
   test("brief synthesis excludes paused social reads and generated assignments", async () => {
@@ -124,10 +125,10 @@ describe("Phase 0 security rules", () => {
       opportunities: [{ title: "Blocked", summary: "Blocked", source_agent: "Nova", score: 50 }],
       tasks: [{ title: "Blocked", detail: "Blocked", agent: "Rhea", priority: 2 }, { title: "Allowed", detail: "A proposal", agent: "CEO", priority: 2 }] };
     const { client, writes, reads } = fakeClient([{ agent: "social", enabled: false }, { agent: "scout", enabled: false }]);
-    await generateBriefForUser(client, "user-test");
-    expect(reads.includes("mentions")).toBe(false); expect(searches).toBe(0);
-    expect(writes.filter(w => w.table === "opportunities" && w.method === "insert")).toHaveLength(0);
-    const commit = writes.find(w => w.table === "p1_commit_brief" && w.method === "rpc");
+    await generateBriefForUser(client, "user-test", tenant);
+    expect(reads.includes("org_mentions")).toBe(false); expect(searches).toBe(0);
+    expect(writes.filter(w => w.table === "org_opportunities" && w.method === "insert")).toHaveLength(0);
+    const commit = writes.find(w => w.table === "p2_commit_brief" && w.method === "rpc");
     expect(commit?.payload.p_output.opportunities).toHaveLength(0);
     expect(commit?.payload.p_output.tasks).toHaveLength(1); expect(commit?.payload.p_output.tasks[0]?.agent).toBe("ceo");
   });

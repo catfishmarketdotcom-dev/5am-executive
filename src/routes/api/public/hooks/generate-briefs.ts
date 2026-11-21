@@ -23,15 +23,10 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
         const { generateBriefForUser } = await import("@/lib/briefs.server");
         const { businessClock } = await import("@/lib/reliability");
 
-        const { data: profiles, error } = await supabaseAdmin
-          .from("profiles")
-          .select("id, timezone, wake_hour")
-          .not("onboarded_at", "is", null);
-
-        if (error) {
-          console.error("generate-briefs: profile fetch failed", error);
-          return Response.json({ ok: false, error: "Brief scheduling is temporarily unavailable." }, { status: 500 });
-        }
+        const { data: organizations, error } = await supabaseAdmin.from("organizations").select("id,timezone,wake_hour").eq("status","active");
+        const { data: businesses, error: businessError } = await supabaseAdmin.from("org_businesses").select("id,organization_id");
+        const { data: members, error: memberError } = await supabaseAdmin.from("organization_memberships").select("organization_id,user_id,role").eq("status","active").in("role",["owner","admin","manager"]);
+        if (error || businessError || memberError) return Response.json({ ok:false,error:"Brief scheduling is temporarily unavailable." },{status:500});
 
         const now = new Date();
         const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
@@ -40,13 +35,16 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
         let failed = 0;
         let skipped = 0;
 
-        for (const p of profiles ?? []) {
+        for (const p of organizations ?? []) {
           try {
             const local = businessClock(p.timezone ?? "UTC", now);
             if (local.hour !== (p.wake_hour ?? 5)) continue;
-            const result = await generateBriefForUser(supabaseAdmin, p.id, { now });
-            if (result.status === "ready") triggered++;
-            else skipped++;
+            const actor = members?.find(m => m.organization_id === p.id && m.role === "owner") ?? members?.find(m => m.organization_id === p.id);
+            if (!actor) { skipped++; continue; }
+            for (const b of (businesses ?? []).filter(b => b.organization_id === p.id)) {
+              const result = await generateBriefForUser(supabaseAdmin, actor.user_id, { now, organizationId: p.id, businessId: b.id });
+              if (result.status === "ready") triggered++; else skipped++;
+            }
           } catch (e) {
             failed++;
             console.error("generate-briefs: one scheduled brief failed; settings or provider work unavailable.");
@@ -55,7 +53,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
 
         return Response.json({
           ok: true,
-          checked: profiles?.length ?? 0,
+          checked: organizations?.length ?? 0,
           triggered,
           failed,
           skipped,

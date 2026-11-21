@@ -11,7 +11,7 @@ const reservationSchema = z.union([
   z.object({ allowed: z.literal(false), paused: z.literal(false), retryAfterSeconds: z.number().int().positive(), ...timing }),
 ]);
 export async function controlledExecution<T>(client: SupabaseClient, userId: string, businessId: string, agent: AgentRole, work: () => Promise<ExecutionResult<T>>): Promise<ExecutionResult<T>> {
-  const { data, error } = await client.rpc("p1_reserve_agent", { p_user: userId, p_business: businessId, p_agent: agent });
+  const { data, error } = await client.rpc("p2_reserve_agent", { p_user: userId, p_business: businessId, p_agent: agent });
   if (error) return executionFailure("DATA_FAILED", "Execution limits could not be checked. No work was started.");
   const parsed = reservationSchema.safeParse(data);
   if (!parsed.success) return executionFailure("DATA_FAILED", "Execution timing could not be read. No work was started.");
@@ -23,7 +23,7 @@ export async function controlledExecution<T>(client: SupabaseClient, userId: str
   let result: ExecutionResult<T>;
   try { result = await work(); }
   catch { result = executionFailure("DATA_FAILED", "Execution failed. The cooldown still applies; please retry later."); }
-  const { error: logError } = await client.rpc("p1_finish_agent", { p_user: userId, p_business: businessId, p_agent: agent, p_token: slot.token, p_outcome: result.success ? result.status : "failed" });
+  const { error: logError } = await client.rpc("p2_finish_agent", { p_user: userId, p_business: businessId, p_agent: agent, p_token: slot.token, p_outcome: result.success ? result.status : "failed" });
   if (logError) console.error("Execution outcome logging failed.");
   if (result.success && result.status !== "paused") return { ...result, execution: { nextAllowedAt: slot.nextAllowedAt, lastStartedAt: slot.lastStartedAt, serverNow: slot.serverNow } };
   return result;

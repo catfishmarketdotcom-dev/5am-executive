@@ -1,3 +1,6 @@
+import { createOrganization, getOrganizationContext, selectOrganization } from "@/lib/organizations.functions";
+import { setTenant } from "@/lib/organization-context";
+import { saveOrganizationRecord } from "@/lib/organization-records";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -45,16 +48,12 @@ function Onboarding() {
       const tz =
         Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-      const { error: bizErr } = await supabase.from("businesses").insert({
-        user_id: uid,
-        name,
-        stage,
-        sector,
-        goals,
-        channels,
-        constraints,
-      });
-      if (bizErr) throw bizErr;
+      const state = await getOrganizationContext();
+      const organizationId = state.active?.id ?? (await createOrganization({ data: { name, timezone: tz } })).id;
+      setTenant({ organizationId, businessId: null }, uid, state.active?.role ?? "owner");
+      const { id: businessId } = await saveOrganizationRecord("businesses", { name, stage, sector, goals, channels, constraints });
+      await selectOrganization({ data: { organizationId, businessId } });
+      setTenant({ organizationId, businessId }, uid, state.active?.role ?? "owner");
 
       const { error: profErr } = await supabase
         .from("profiles")

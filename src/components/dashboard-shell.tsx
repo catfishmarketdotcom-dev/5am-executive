@@ -1,3 +1,11 @@
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { currentTenant, setTenant, clearTenant } from "@/lib/organization-context";
+import { selectOrganization } from "@/lib/organizations.functions";
+import { organizationContextQuery } from "@/lib/queries";
+import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,6 +34,7 @@ const nav = [
   { to: "/dashboard/tasks", label: "Tasks", icon: CheckSquare },
   { to: "/dashboard/conversations", label: "Agent Comms", icon: MessageSquare },
   { to: "/dashboard/settings", label: "Settings", icon: Settings },
+  { to: "/dashboard/organization", label: "Organisation", icon: Users },
 ];
 
 
@@ -33,8 +42,11 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const router = useRouter();
+  const [switching, setSwitching] = useState(false);
+  const { data: orgState } = useQuery(organizationContextQuery());
   const { data: profile } = useQuery(profileQuery());
-  const { data: business } = useQuery(businessQuery());
+  const { data: business } = useQuery({ ...businessQuery(), enabled: Boolean(orgState?.active) });
 
   const displayName = profile?.full_name ?? "Operator";
   const initials = (displayName.match(/\b\w/g) ?? ["O"]).slice(0, 2).join("").toUpperCase();
@@ -43,10 +55,23 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
+    clearTenant();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
 
+  async function switchTo(organizationId: string, businessId: string | null) {
+    setSwitching(true);
+    try {
+      await qc.cancelQueries();
+      await selectOrganization({ data: { organizationId, businessId } });
+      const target = orgState?.organizations.find(o => o.id === organizationId);
+      setTenant({ organizationId, businessId }, orgState?.userId ?? "", target?.role);
+      qc.clear();
+      await router.invalidate();
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Switch failed"); }
+    finally { setSwitching(false); }
+  }
   return (
     <div className="grid min-h-screen grid-cols-[56px_minmax(0,1fr)] bg-background text-foreground md:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="sticky top-0 flex h-screen min-w-0 flex-col border-r border-sidebar-border bg-sidebar">
@@ -106,10 +131,10 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
         </div>
       </aside>
       <main className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/50 bg-background/80 px-4 backdrop-blur-md md:px-8">
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Search className="h-4 w-4" />
-            <span className="hidden md:inline">Search briefings, opportunities, agents…</span>
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between border-b border-border/50 bg-background/80 gap-2 px-4 py-2 backdrop-blur-md md:px-8">
+          <div className="flex min-w-0 flex-1 flex-wrap gap-2">
+            {orgState?.active && <Select value={orgState.active.id} disabled={switching} onValueChange={id => { const b = orgState.businesses.filter(b => b.organization_id === id).at(-1); switchTo(id, b?.id ?? null); }}><SelectTrigger aria-label="Active organisation" className="w-40 max-w-full md:w-52"><SelectValue /></SelectTrigger><SelectContent>{orgState.organizations.map(o => <SelectItem key={o.id} value={o.id}>{o.name}</SelectItem>)}</SelectContent></Select>}
+            {orgState?.business && <Select value={orgState.business.id} disabled={switching} onValueChange={id => { if (orgState.active) switchTo(orgState.active.id,id); }}><SelectTrigger aria-label="Active business" className="w-36 max-w-full md:w-48"><SelectValue /></SelectTrigger><SelectContent>{orgState.businesses.filter(b => b.organization_id === orgState.active?.id).map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent></Select>}
           </div>
           <div className="flex items-center gap-4">
             <span className="hidden text-xs uppercase tracking-wider text-muted-foreground md:inline">
@@ -124,7 +149,7 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
             </button>
           </div>
         </header>
-        <div className="min-w-0 flex-1 px-4 py-8 md:px-8 md:py-10">{children ?? <Outlet />}</div>
+        <div key={`${orgState?.active?.id}:${orgState?.business?.id}`} className="min-w-0 flex-1 px-4 py-8 md:px-8 md:py-10">{switching ? <p role="status">Switching organisation…</p> : children ?? <Outlet />}</div>
       </main>
     </div>
   );

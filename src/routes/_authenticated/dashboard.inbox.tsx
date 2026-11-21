@@ -1,3 +1,4 @@
+import { currentTenant, currentRole, canOperate, canReview } from "@/lib/organization-context";
 import { Button } from "@/components/ui/button";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
@@ -15,7 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { saveOrganizationRecord } from "@/lib/organization-records";
 import { mentionsQuery, executionStateQuery } from "@/lib/queries";
 import { ExecutionStatus, useExecutionCooldown } from "@/components/execution-status";
 import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
@@ -52,7 +53,7 @@ function InboxPage() {
   const sweepFn = useServerFn(runSocialSweep);
   const cooldown = useExecutionCooldown("social");
   const sweep = useMutation({
-    mutationFn: () => sweepFn(),
+    mutationFn: () => sweepFn({ data: currentTenant() }),
     onSuccess: (r) => {
       if (!r.success) { toast.error(r.error.message); return; }
       if (r.status === "paused") { toast.message("Nova is paused. Enable Social Intelligence in Settings to run a sweep."); return; }
@@ -112,7 +113,7 @@ function InboxPage() {
         <Button variant="ghost"
           type="button"
           onClick={() => sweep.mutate()}
-          disabled={sweep.isPending || cooldown.remaining > 0}
+          disabled={!canOperate(currentRole()) || sweep.isPending || cooldown.remaining > 0}
           className="inline-flex items-center gap-2 rounded-sm bg-gold px-5 py-2.5 text-sm font-medium text-gold-foreground transition hover:opacity-90 disabled:opacity-50"
         >
           {sweep.isPending ? (
@@ -170,7 +171,7 @@ function InboxPage() {
 
       {sweep.data && !sweep.data.success && <p role="alert" className="text-sm text-destructive">{sweep.data.error.message}</p>}
       {filtered.length === 0 ? (
-        <EmptyState onSweep={() => sweep.mutate()} pending={sweep.isPending || cooldown.remaining > 0} />
+        <EmptyState onSweep={() => sweep.mutate()} pending={!canOperate(currentRole()) || sweep.isPending || cooldown.remaining > 0} />
       ) : (
         <ul className="space-y-2">
           {filtered.map((m) => (
@@ -257,7 +258,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
 
   const regenFn = useServerFn(regenerateReply);
   const regen = useMutation({
-    mutationFn: () => regenFn({ data: { mentionId: mention.id, tone } }),
+    mutationFn: () => regenFn({ data: { ...currentTenant(), mentionId: mention.id, tone } }),
     onSuccess: (r) => {
       if (!r.success) { toast.error(r.error.message); return; }
       if (r.status === "paused") { toast.message("Nova is paused. Enable Social Intelligence in Settings to generate replies."); return; }
@@ -269,11 +270,8 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
   });
 
   async function setStatus(status: "replied" | "dismissed" | "new") {
-    const { error } = await supabase
-      .from("mentions")
-      .update({ status })
-      .eq("id", mention.id);
-    if (error) return toast.error(error.message);
+    try { await saveOrganizationRecord("mentions", { status }, mention.id); }
+    catch (e) { return toast.error(e instanceof Error ? e.message : "Status could not be saved."); }
     qc.invalidateQueries({ queryKey: ["mentions"] });
     toast.success(`Marked ${status}`);
     if (status !== "new") onClose();
@@ -367,7 +365,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
               </select>
               <Button variant="ghost"
                 onClick={() => regen.mutate()}
-                disabled={regen.isPending}
+                disabled={!canOperate(currentRole()) || regen.isPending}
                 className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
                 {regen.isPending ? (
@@ -398,12 +396,14 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
             Copy reply
           </Button>
           <Button variant="ghost"
+            disabled={!canReview(currentRole())}
             onClick={() => setStatus("replied")}
             className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-4 py-2 text-sm hover:border-gold/40"
           >
             <Check className="h-4 w-4" /> Mark replied
           </Button>
           <Button variant="ghost"
+            disabled={!canReview(currentRole())}
             onClick={() => setStatus("dismissed")}
             className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >

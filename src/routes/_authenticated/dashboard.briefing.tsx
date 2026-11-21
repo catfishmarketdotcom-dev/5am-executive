@@ -1,3 +1,4 @@
+import { currentTenant, currentRole, canOperate, canReview } from "@/lib/organization-context";
 import { pageMeta } from "@/lib/page-meta";
 import { Button } from "@/components/ui/button";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -38,7 +39,7 @@ function Briefing() {
   const generate = useServerFn(generateBrief);
 
   const mutation = useMutation({
-    mutationFn: () => generate({ data: { regenerate: Boolean(brief) } }),
+    mutationFn: () => generate({ data: { ...currentTenant(), regenerate: Boolean(brief) } }),
     onSuccess: async (result) => {
       if (result.status === "in_progress") { toast.message("Your daily brief is already being generated. Please check again shortly."); return; }
       toast.success(result.status === "reused" ? "Your existing daily brief is ready." : "Your morning brief is ready.");
@@ -85,7 +86,7 @@ function Briefing() {
         </Link>
         <Button variant="outline"
           onClick={() => mutation.mutate()}
-          disabled={mutation.isPending}
+          disabled={!canOperate(currentRole()) || mutation.isPending}
           className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2 text-xs font-medium uppercase tracking-wider transition hover:border-gold hover:text-gold disabled:opacity-50"
         >
           {mutation.isPending ? (
@@ -101,7 +102,7 @@ function Briefing() {
 
       {!brief ? (
         <EmptyState
-          loading={mutation.isPending}
+          loading={!canOperate(currentRole()) || mutation.isPending}
           onGenerate={() => mutation.mutate()}
           name={firstName}
         />

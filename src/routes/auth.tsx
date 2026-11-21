@@ -28,10 +28,15 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function goToDestination() {
+    const token = sessionStorage.getItem("organization_invite");
+    if (token?.length === 72) navigate({ to: "/organization-invite", search: { token } });
+    else navigate({ to: "/dashboard" });
+  }
   useEffect(() => {
     let cancelled = false;
     supabase.auth.getUser().then(({ data }) => {
-      if (!cancelled && data.user) navigate({ to: "/dashboard" });
+      if (!cancelled && data.user) goToDestination();
     });
     return () => {
       cancelled = true;
@@ -53,11 +58,11 @@ function AuthPage() {
           },
         });
         if (error) throw error;
-        navigate({ to: "/dashboard" });
+        goToDestination();
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        navigate({ to: "/dashboard" });
+        goToDestination();
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
@@ -78,7 +83,7 @@ function AuthPage() {
       return;
     }
     if (result.redirected) return;
-    navigate({ to: "/dashboard" });
+    goToDestination();
   }
 
   return (

@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, Pencil, Loader2, Trash2, Plus } from "lucide-react";
 import { tasksQuery } from "@/lib/queries";
 import { resolveAgent, agents } from "@/lib/agents";
-import { supabase } from "@/integrations/supabase/client";
+import { saveOrganizationRecord, deleteOrganizationRecord } from "@/lib/organization-records";
+import { currentRole, canOperate, canReview } from "@/lib/organization-context";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,16 +31,18 @@ function Tasks() {
     const parsed = taskStatusSchema.safeParse(value);
     if (!parsed.success) return toast.error("Unsupported task status");
     setUpdating(id);
-    const { error } = await supabase.from("tasks").update({ status: parsed.data }).eq("id", id);
+    let error: unknown = null;
+    try { await saveOrganizationRecord("tasks", { status: parsed.data }, id); } catch (e) { error = e; }
     setUpdating(null);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(error instanceof Error ? error.message : "Change denied");
     qc.invalidateQueries({ queryKey: ["tasks"] });
   }
 
   async function remove(id: string) {
     if (!confirm("Delete this task?")) return;
-    const { error } = await supabase.from("tasks").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    let error: unknown = null;
+    try { await deleteOrganizationRecord("tasks", id); } catch (e) { error = e; }
+    if (error) return toast.error(error instanceof Error ? error.message : "Change denied");
     toast.success("Task deleted");
     qc.invalidateQueries({ queryKey: ["tasks"] });
   }
@@ -52,6 +55,7 @@ function Tasks() {
           <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">Tasks</h1>
         </div>
         <Button variant="outline"
+          disabled={!canReview(currentRole())}
           onClick={() => setEditing("new")}
           className="inline-flex items-center gap-2 rounded-sm border border-gold/60 bg-gold/10 px-4 py-2 text-sm font-medium text-gold transition hover:bg-gold/20"
         >
@@ -84,7 +88,7 @@ function Tasks() {
                 className="flex flex-wrap items-center gap-4 rounded-sm border border-border bg-surface px-5 py-4 transition hover:bg-surface-elevated"
               >
                 <Button variant="ghost" size="icon"
-                  disabled={updating === t.id}
+                  disabled={updating === t.id || !canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))}
                   onClick={() => setStatus(t.id, done ? "pending" : "done")}
                   aria-label={done ? "Mark pending" : "Mark done"}
                   className={
@@ -106,11 +110,12 @@ function Tasks() {
                     <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{t.detail}</p>
                   )}
                 </div>
-                <Select value={t.status} disabled={updating === t.id} onValueChange={value => setStatus(t.id, value)}>
+                <Select value={t.status} disabled={updating === t.id || !canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))} onValueChange={value => setStatus(t.id, value)}>
                   <SelectTrigger aria-label={`Status for ${t.title}`} className="w-36"><SelectValue /></SelectTrigger>
                   <SelectContent>{taskStatuses.map(status => <SelectItem key={status} value={status}>{taskStatusLabels[status]}</SelectItem>)}</SelectContent>
                 </Select>
                 <Button variant="outline" size="icon"
+                  disabled={!canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))}
                   onClick={() => setEditing(t)}
                   className="rounded-sm border border-border p-2 text-muted-foreground transition hover:border-gold hover:text-gold"
                   aria-label="Edit task"
@@ -118,6 +123,7 @@ function Tasks() {
                   <Pencil className="h-3.5 w-3.5" />
                 </Button>
                 <Button variant="outline" size="icon"
+                  disabled={!canOperate(currentRole())}
                   onClick={() => remove(t.id)}
                   className="rounded-sm border border-border p-2 text-muted-foreground transition hover:border-[var(--destructive)] hover:text-[var(--destructive)]"
                   aria-label="Delete task"
@@ -175,10 +181,7 @@ function TaskEditor({
     if (!parsedStatus.success) return toast.error("Unsupported task status");
     setSaving(true);
     try {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) throw new Error("Not signed in");
       const payload = {
-        user_id: u.user.id,
         title: title.trim(),
         detail: detail || null,
         agent,
@@ -186,10 +189,7 @@ function TaskEditor({
         status: parsedStatus.data,
         due_date: dueDate || null,
       };
-      const { error } = task
-        ? await supabase.from("tasks").update(payload).eq("id", task.id)
-        : await supabase.from("tasks").insert(payload);
-      if (error) throw error;
+      await saveOrganizationRecord("tasks", payload, task?.id);
       toast.success(task ? "Task updated" : "Task created");
       onSaved();
     } catch (e) {
@@ -219,6 +219,7 @@ function TaskEditor({
 
         <Field label="Title">
           <input
+            aria-label="Task title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus

@@ -51,19 +51,19 @@ const SYSTEM_PROMPT = `You are Avery, Chief Executive. Synthesize only the enabl
 export async function generateBriefForUser(
   supabase: SupabaseClient,
   userId: string,
-  options: { regenerate?: boolean; now?: Date } = {},
+  options: { regenerate?: boolean; now?: Date; organizationId: string; businessId: string },
 ): Promise<BriefRunResult> {
   const capturedNow = options.now ?? new Date();
-  const initialPolicy = await readAgentPolicy(supabase, userId);
+  const initialPolicy = await readAgentPolicy(supabase, options.organizationId);
   if (initialPolicy.paused.has("ceo")) throw new Error("Avery is paused. Enable the CEO agent in Settings to generate a brief.");
 
   const [{ data: business, error: businessError }, { data: profile, error: profileError }] = await Promise.all([
-    supabase.from("businesses").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").limit(1).maybeSingle(),
-    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+    supabase.from("org_businesses").select("*").eq("organization_id", options.organizationId).eq("id", options.businessId).maybeSingle(),
+    supabase.from("organizations").select("*").eq("id", options.organizationId).eq("status", "active").maybeSingle(),
   ]);
 
   if (businessError || profileError) throw new Error("Business settings could not be read. Please retry.");
-  if (!profile?.onboarded_at || !business?.name?.trim() || !business.sector?.trim()) throw new Error("Complete your business name and sector in onboarding or Settings before generating a brief.");
+  if (!profile || !business?.name?.trim() || !business.sector?.trim()) throw new Error("Complete your business name and sector in onboarding or Settings before generating a brief.");
   const today = businessClock(profile.timezone ?? "UTC", capturedNow).date;
   const claim = await claimBrief(supabase, userId, business.id, today, options.regenerate ?? false);
   if (claim.status !== "claimed") return claim;
@@ -111,9 +111,9 @@ Voice notes: ${business.voice_notes ?? "none"}`
   // Nova (Head of Social Intelligence) — recent unhandled mentions from the open web
   let recentMentions: Array<{ platform: string; matched_keyword: string | null; sentiment: string | null; intent: string | null; score: number | null; summary: string | null; snippet: string }> = [];
   if (!enabledIds.has("social")) {
-    const { data, error } = await supabase.from("mentions")
+    const { data, error } = await supabase.from("org_mentions")
       .select("platform,matched_keyword,sentiment,intent,score,summary,snippet")
-      .eq("user_id", userId).eq("status", "new").order("score", { ascending: false }).limit(8);
+      .eq("organization_id", options.organizationId).or(`business_id.eq.${options.businessId},business_id.is.null`).eq("status", "new").order("score", { ascending: false }).limit(8);
     if (error) throw new Error("Social signals could not be read. Please retry.");
     recentMentions = data ?? [];
   }
@@ -131,7 +131,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
   const userPrompt = `The business date is ${today}, in timezone ${profile.timezone ?? "UTC"}.
 
-Founder: ${profile?.full_name ?? "the founder"}
+Founder: ${profile?.name ?? "the team"}
 
 ${businessContext}${pausedNote}${customNote}${scoutNote}${socialNote}
 
@@ -167,7 +167,7 @@ Generate today's morning brief. Rules:
   }
 
   // Re-read settings after AI work: pausing during a run prevents new assignments.
-  const finalPolicy = await readAgentPolicy(supabase, userId);
+  const finalPolicy = await readAgentPolicy(supabase, options.organizationId);
   if (finalPolicy.paused.has("ceo")) throw new Error("Avery was paused. No new brief was saved.");
   const blocked = new Set([...enabledIds, ...finalPolicy.paused]);
   output.todays_three = output.todays_three.slice(0, 3);

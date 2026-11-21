@@ -158,16 +158,16 @@ ${findingsText}`,
 export async function runScoutWithControl(
   supabase: SupabaseClient,
   userId: string,
-  business: { id: string; name?: string | null; sector?: string | null; goals?: string[] | null; channels?: string[] | null; constraints?: string | null },
+  business: { id: string; organization_id: string; name?: string | null; sector?: string | null; goals?: string[] | null; channels?: string[] | null; constraints?: string | null },
   reuseDuringCooldown = false,
 ): ReturnType<typeof runScout> {
-  try { if ((await readAgentPolicy(supabase, userId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, business.organization_id)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No work was started."); }
   if (!business.name?.trim() || !business.sector?.trim() || !process.env['FIRECRAWL_API_KEY'] || !process.env['LOVABLE_API_KEY']) return runScout(business);
   const result = await controlledExecution(supabase, userId, business.id, "scout", () => runScout(business));
   if (reuseDuringCooldown && !result.success && result.error.code === "RATE_LIMITED" && result.error.retryAfterSeconds) {
-    const { data, error } = await supabase.from("opportunities").select("title,summary,score,source_url,payload")
-      .eq("user_id", userId).eq("business_id", business.id).eq("source_agent", "scout").eq("identity_active", true)
+    const { data, error } = await supabase.from("org_opportunities").select("title,summary,score,source_url,payload")
+      .eq("organization_id", business.organization_id).eq("business_id", business.id).eq("source_agent", "scout").eq("identity_active", true)
       .gte("last_seen_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("score", { ascending: false }).limit(8);
     if (error) return executionFailure("DATA_FAILED", "Saved Scout signals could not be read.");
     const opportunities: ScoutOpportunity[] = (data ?? []).flatMap(o => {
@@ -183,16 +183,16 @@ export async function runScoutWithControl(
 export async function runScoutForUser(
   supabase: SupabaseClient,
   userId: string,
+  tenant: { organizationId: string; businessId: string },
 ): Promise<ExecutionResult<{ inserted: number; updated?: number }>> {
   let policy;
-  try { policy = await readAgentPolicy(supabase, userId); }
+  try { policy = await readAgentPolicy(supabase, tenant.organizationId); }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
   if (policy.paused.has("scout")) return { success: true, status: "paused", data: null };
   const { data: business, error: businessError } = await supabase
-    .from("businesses")
+    .from("org_businesses")
     .select("*")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false }).order("id").limit(1)
+    .eq("organization_id", tenant.organizationId).eq("id", tenant.businessId)
     .maybeSingle();
 
   if (businessError) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
@@ -201,7 +201,7 @@ export async function runScoutForUser(
   if (!result.success || result.status === "paused") return result;
   const { opportunities } = result.data;
   if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}) };
-  try { if ((await readAgentPolicy(supabase, userId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new results were saved."); }
 
   if (!business?.id) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
@@ -209,12 +209,7 @@ export async function runScoutForUser(
   try { saved = await saveOpportunities(supabase, userId, business.id, opportunities.map(o => ({ ...o, source_agent: "scout" }))); }
   catch { return executionFailure("DATA_FAILED", "Opportunities could not be saved. Please retry."); }
 
-  await supabase.from("agent_logs").insert({
-    user_id: userId,
-    agent: "Rhea",
-    action: "scout_swept",
-    detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.`,
-  });
+  await supabase.rpc("p2_log_agent", { p_business: business.id, p_agent: "scout", p_action: "scout_swept", p_detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.` });
 
   return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}) };
 }

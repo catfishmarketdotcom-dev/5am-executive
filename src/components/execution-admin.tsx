@@ -1,3 +1,4 @@
+import { currentTenant } from "@/lib/organization-context";
 import { useState } from "react";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +20,7 @@ export function ExecutionAdmin() {
   const mutation = useMutation({
     mutationFn: (reset: boolean) => {
       if (!data.businessId) throw new Error("No business selected.");
-      return call({ data: { businessId: data.businessId, agent, seconds: reset ? null : seconds, reset, reason } });
+      return call({ data: { ...currentTenant(), businessId: data.businessId, agent, seconds: reset ? null : seconds, reset, reason } });
     },
     onSuccess: () => { toast.success("Execution control updated"); qc.invalidateQueries({ queryKey: ["execution_state"] }); },
     onError: e => toast.error(e instanceof Error ? e.message : "Update failed"),
