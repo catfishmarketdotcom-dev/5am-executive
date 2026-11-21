@@ -10,3 +10,4 @@
 - Keep canonical source identities and discovery history in the database; refresh only unreviewed, unedited findings, because regeneration must preserve user decisions.
 - Validate task states in shared client-safe helpers and database constraints; preserve manually modified generated tasks, because autonomous regeneration must not reset user work.
 - Preserve Retry-After explicitly in shared response middleware, because the current RPC serializer does not merge handler-set headers into its response.
+- Organisation tenancy is the target ownership model: users access multiple businesses through active organisation memberships, because creator identity must not determine shared-data access; implement only after the P2 migration plan is reviewed.
