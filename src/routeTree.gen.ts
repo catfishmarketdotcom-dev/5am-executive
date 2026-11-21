@@ -16,6 +16,7 @@ import { Route as OrganizationInviteRouteImport } from './routes/organization-in
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardBrainRouteImport } from './routes/_authenticated/dashboard.brain'
 import { Route as AuthenticatedDashboardBriefingRouteImport } from './routes/_authenticated/dashboard.briefing'
 import { Route as AuthenticatedDashboardConversationsRouteImport } from './routes/_authenticated/dashboard.conversations'
 import { Route as AuthenticatedDashboardInboxRouteImport } from './routes/_authenticated/dashboard.inbox'
@@ -59,6 +60,12 @@ const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardBrainRoute =
+  AuthenticatedDashboardBrainRouteImport.update({
+    id: '/brain',
+    path: '/brain',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardBriefingRoute =
@@ -122,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/organization-invite': typeof OrganizationInviteRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -138,6 +146,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/organization-invite': typeof OrganizationInviteRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/organization-invite': typeof OrganizationInviteRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/_authenticated/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/_authenticated/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
   '/_authenticated/dashboard/inbox': typeof AuthenticatedDashboardInboxRoute
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/organization-invite'
     | '/dashboard'
     | '/onboarding'
+    | '/dashboard/brain'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
     | '/dashboard/inbox'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/organization-invite'
     | '/onboarding'
+    | '/dashboard/brain'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
     | '/dashboard/inbox'
@@ -210,6 +222,7 @@ export interface FileRouteTypes {
     | '/organization-invite'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
+    | '/_authenticated/dashboard/brain'
     | '/_authenticated/dashboard/briefing'
     | '/_authenticated/dashboard/conversations'
     | '/_authenticated/dashboard/inbox'
@@ -281,6 +294,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/brain': {
+      id: '/_authenticated/dashboard/brain'
+      path: '/brain'
+      fullPath: '/dashboard/brain'
+      preLoaderRoute: typeof AuthenticatedDashboardBrainRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/briefing': {
       id: '/_authenticated/dashboard/briefing'
       path: '/briefing'
@@ -348,6 +368,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardBrainRoute: typeof AuthenticatedDashboardBrainRoute
   AuthenticatedDashboardBriefingRoute: typeof AuthenticatedDashboardBriefingRoute
   AuthenticatedDashboardConversationsRoute: typeof AuthenticatedDashboardConversationsRoute
   AuthenticatedDashboardInboxRoute: typeof AuthenticatedDashboardInboxRoute
@@ -361,6 +382,7 @@ interface AuthenticatedDashboardRouteChildren {
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
+    AuthenticatedDashboardBrainRoute: AuthenticatedDashboardBrainRoute,
     AuthenticatedDashboardBriefingRoute: AuthenticatedDashboardBriefingRoute,
     AuthenticatedDashboardConversationsRoute:
       AuthenticatedDashboardConversationsRoute,

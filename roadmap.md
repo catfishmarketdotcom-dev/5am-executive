@@ -39,3 +39,7 @@ P1 acceptance is CONDITIONAL; see docs/phase1-report.md. Organisation tenancy re
 - [ ] Hosted organisation scheduling and successful live provider output — requires publishing and provider-success follow-up
 
 P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed plus signed-in organisation management and forged-server-call checks. See docs/phase2-report.md for evidence and remaining gates.
+## P3 — Multi-business workspace (CONDITIONAL)
+- [x] Business ownership, selector, archive, Business Brain, agent context, onboarding fields, isolation tests
+- [ ] Run P2 two-account regression (needs second test account)
+- [ ] Live AI brief per business

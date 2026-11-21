@@ -115,7 +115,7 @@ test("regeneration preserves edited and completed tasks instead of replacing the
   expect(tasks).toHaveLength(1); expect(tasks[0].title).toBe("User-approved assignment"); expect(tasks[0].status).toBe("done");
 });
 test("database validates all five task statuses and refuses unsupported values", async () => {
-  const { data: task, error } = await client.from("org_tasks").insert({ organization_id: organizationId, user_id: userId, title: "P1 state validation" }).select("id").single();
+  const { data: task, error } = await client.from("org_tasks").insert({ organization_id: organizationId, business_id: businessId, user_id: userId, title: "P1 state validation" }).select("id").single();
   expect(error).toBeNull();
   for (const status of ["pending", "in_progress", "blocked", "done", "archived"]) {
     expect((await client.from("org_tasks").update({ status }).eq("id", task.id)).error).toBeNull();

@@ -36,3 +36,12 @@ export function activeAssignment(value: string, paused: Set<AgentRole>): AgentRo
 export function requiresOnboarding(profile: { onboarded_at: string | null } | null): boolean {
   return !profile?.onboarded_at;
 }
+/** Business overrides win for prompts; a pause at either level keeps the agent paused. */
+export function mergeAgentSettings(rows: Array<AgentSetting & { business_id: string | null }>): AgentSetting[] {
+  const out = new Map<string, AgentSetting>();
+  for (const r of [...rows].sort((a, b) => Number(a.business_id !== null) - Number(b.business_id !== null))) {
+    const prev = out.get(r.agent);
+    out.set(r.agent, { agent: r.agent, enabled: (prev?.enabled ?? true) && r.enabled, custom_prompt: r.business_id !== null && r.custom_prompt ? r.custom_prompt : r.custom_prompt ?? prev?.custom_prompt ?? null });
+  }
+  return [...out.values()];
+}

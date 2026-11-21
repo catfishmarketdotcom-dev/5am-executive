@@ -45,7 +45,7 @@ function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000
       : table === "org_briefs" ? { id: "brief-test" } : table === "org_monitor_keywords" ? [{ keyword: "Test" }] : [];
     const result = { data, error: null };
     const query = { then(resolve) { return Promise.resolve(result).then(resolve); } };
-    ["select", "eq", "in", "order", "limit", "maybeSingle", "single"].forEach(method => query[method] = () => query);
+    ["select", "eq", "or", "is", "in", "order", "limit", "maybeSingle", "single"].forEach(method => query[method] = () => query);
     ["insert", "update", "delete"].forEach(method => query[method] = payload => { writes.push({ table, method, payload }); return query; });
     return query;
   } };

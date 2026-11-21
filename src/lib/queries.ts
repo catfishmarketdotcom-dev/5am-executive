@@ -31,3 +31,4 @@ export const agentLogsQuery = (limit = 50) => queryOptions({ queryKey: ["agent_l
 export const agentSettingsQuery = () => queryOptions({ queryKey: ["agent_settings", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).settings });
 export const mentionsQuery = (status?: string) => queryOptions({ queryKey: ["mentions", status ?? "all", ...tenantKey()], queryFn: async () => { const rows = (await getOrganizationData({ data: currentTenant() })).mentions; return status ? rows.filter(r => r.status === status) : rows; } });
 export const monitorKeywordsQuery = () => queryOptions({ queryKey: ["monitor_keywords", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).keywords });
+export const knowledgeQuery = () => queryOptions({ queryKey: ["business_knowledge", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).knowledge });

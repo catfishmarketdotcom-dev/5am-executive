@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
         const { businessClock } = await import("@/lib/reliability");
 
         const { data: organizations, error } = await supabaseAdmin.from("organizations").select("id,timezone,wake_hour").eq("status","active");
-        const { data: businesses, error: businessError } = await supabaseAdmin.from("org_businesses").select("id,organization_id");
+        const { data: businesses, error: businessError } = await supabaseAdmin.from("org_businesses").select("id,organization_id").is("archived_at", null);
         const { data: members, error: memberError } = await supabaseAdmin.from("organization_memberships").select("organization_id,user_id,role").eq("status","active").in("role",["owner","admin","manager"]);
         if (error || businessError || memberError) return Response.json({ ok:false,error:"Brief scheduling is temporarily unavailable." },{status:500});
 

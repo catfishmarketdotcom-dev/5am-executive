@@ -1,3 +1,4 @@
+import { businessBrainContext, type BusinessBrain } from "./business-brain";
 import { executionFailure, providerFailure, type ExecutionResult } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import Firecrawl from "@mendable/firecrawl-js";
@@ -120,11 +121,7 @@ export async function runScout(
 
   // Use AI to qualify findings into scored opportunities tied to the business
   const gateway = createLovableAiGatewayProvider(aiKey);
-  const businessContext = `Business: ${business.name ?? "the company"}
-Sector: ${business.sector}
-Goals: ${(business.goals ?? []).join(", ") || "growth"}
-Channels: ${(business.channels ?? []).join(", ") || "n/a"}
-Constraints: ${business.constraints ?? "none"}`;
+  const businessContext = businessBrainContext({ ...(business as Partial<BusinessBrain>), name: business.name ?? "the company" });
 
   const findingsText = unique
     .slice(0, 16)
@@ -161,7 +158,7 @@ export async function runScoutWithControl(
   business: { id: string; organization_id: string; name?: string | null; sector?: string | null; goals?: string[] | null; channels?: string[] | null; constraints?: string | null },
   reuseDuringCooldown = false,
 ): ReturnType<typeof runScout> {
-  try { if ((await readAgentPolicy(supabase, business.organization_id)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, business.organization_id, business.id)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No work was started."); }
   if (!business.name?.trim() || !business.sector?.trim() || !process.env['FIRECRAWL_API_KEY'] || !process.env['LOVABLE_API_KEY']) return runScout(business);
   const result = await controlledExecution(supabase, userId, business.id, "scout", () => runScout(business));
@@ -186,7 +183,7 @@ export async function runScoutForUser(
   tenant: { organizationId: string; businessId: string },
 ): Promise<ExecutionResult<{ inserted: number; updated?: number }>> {
   let policy;
-  try { policy = await readAgentPolicy(supabase, tenant.organizationId); }
+  try { policy = await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId); }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
   if (policy.paused.has("scout")) return { success: true, status: "paused", data: null };
   const { data: business, error: businessError } = await supabase
@@ -201,7 +198,7 @@ export async function runScoutForUser(
   if (!result.success || result.status === "paused") return result;
   const { opportunities } = result.data;
   if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}) };
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new results were saved."); }
 
   if (!business?.id) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");

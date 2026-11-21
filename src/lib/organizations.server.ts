@@ -9,5 +9,6 @@ export async function requireOrganization(client: SupabaseClient<Database>, user
   if ((capability === "operate" && !canOperate(membership.role)) || (capability === "admin" && !canAdminister(membership.role)) || (capability === "review" && membership.role === "viewer")) throw new Error("Your organisation role does not permit this action.");
   const { data: business, error: businessError } = input.businessId ? await client.from("org_businesses").select("*").eq("id", input.businessId).eq("organization_id", input.organizationId).maybeSingle() : { data: null, error: null };
   if (businessError || (input.businessId && !business)) throw new Error("Business access is unavailable.");
+  if (business?.archived_at && capability !== "read") throw new Error("This business is archived and read-only. Restore it to make changes.");
   return { organization, membership, business };
 }

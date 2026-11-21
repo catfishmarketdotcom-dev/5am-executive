@@ -49,9 +49,36 @@ function OrganizationPage() {
   return <div className="mx-auto max-w-4xl space-y-10">
     <header className="border-b border-border pb-6"><p className="text-xs uppercase tracking-wider text-gold">Organisation workspace</p><h1 className="mt-2 font-display text-4xl">{active?.name ?? "Your organisations"}</h1>{active && <p className="mt-2 text-sm text-muted-foreground">{active.role} · {state.businesses.filter(b => b.organization_id === active.id).length} businesses</p>}</header>
     {active && <><OrganizationProfile key={active.id} organization={active} businessId={state.business?.id ?? null} onSaved={refresh} /><Members key={active.id} organizationId={active.id} businessId={state.business?.id ?? null} role={active.role} ownUserId={state.userId} /></>}
+    {active && <Businesses state={state} onChanged={refresh} />}
     {active && canOperate(active.role) && <section className="space-y-4 border-t border-border pt-6"><h2 className="flex items-center gap-2 font-display text-2xl"><Building2 className="h-5 w-5 text-gold" />Add business</h2><div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Business name<input aria-label="New business name" className={inputClass} value={businessName} onChange={e => setBusinessName(e.target.value)} /></label><label className="text-sm">Sector<input aria-label="New business sector" className={inputClass} value={sector} onChange={e => setSector(e.target.value)} /></label></div><Button disabled={busy || businessName.trim().length < 2 || !sector.trim()} onClick={addBusiness}><Plus />Add business</Button></section>}
     <section className="space-y-4 border-t border-border pt-6"><h2 className="font-display text-2xl">Create organisation</h2><label className="block max-w-md text-sm">Organisation name<input aria-label="New organisation name" className={inputClass} value={newName} onChange={e => setNewName(e.target.value)} /></label><Button disabled={busy || newName.trim().length < 2} onClick={create}><Plus />Create organisation</Button></section>
   </div>;
+}
+
+function Businesses({ state, onChanged }: { state: State; onChanged: () => Promise<void> }) {
+  const active = state.active!;
+  const list = state.businesses.filter(b => b.organization_id === active.id);
+  const [busy, setBusy] = useState<string | null>(null);
+  async function open(id: string) {
+    setBusy(id);
+    try { await selectOrganization({ data: { organizationId: active.id, businessId: id } }); setTenant({ organizationId: active.id, businessId: id }, state.userId, active.role); await onChanged(); toast.success("Business opened"); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Could not open"); } finally { setBusy(null); }
+  }
+  async function setArchived(id: string, archived: boolean) {
+    setBusy(id);
+    try {
+      await saveOrganizationRecord("businesses", { archived }, id);
+      if (archived && state.business?.id === id) { await selectOrganization({ data: { organizationId: active.id, businessId: null } }); setTenant({ organizationId: active.id, businessId: null }, state.userId, active.role); }
+      await onChanged(); toast.success(archived ? "Business archived — history kept" : "Business restored");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Change failed"); } finally { setBusy(null); }
+  }
+  return <section className="space-y-4 border-t border-border pt-6"><h2 className="flex items-center gap-2 font-display text-2xl"><Building2 className="h-5 w-5 text-gold" />Businesses</h2>
+    {!state.business && <p role="status" className="text-sm text-gold">Choose which business to open.</p>}
+    <ul className="divide-y divide-border/50">{list.map(b => <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-medium">{b.name}{state.business?.id === b.id && <span className="ml-2 text-xs text-gold">active</span>}{b.archived_at && <span className="ml-2 text-xs text-muted-foreground">archived</span>}</p><p className="text-xs text-muted-foreground">{b.sector ?? "No industry set"}</p></div><div className="flex gap-2">
+      {!b.archived_at && state.business?.id !== b.id && <Button size="sm" variant="outline" disabled={busy === b.id} onClick={() => open(b.id)}>Open</Button>}
+      {canOperate(active.role) && <Button size="sm" variant="ghost" disabled={busy === b.id} onClick={() => setArchived(b.id, !b.archived_at)}>{b.archived_at ? "Restore" : "Archive"}</Button>}
+    </div></li>)}</ul>
+  </section>;
 }
 
 type State = Awaited<ReturnType<typeof import("@/lib/organizations.functions").getOrganizationContext>>;

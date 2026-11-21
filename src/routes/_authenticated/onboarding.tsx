@@ -3,7 +3,7 @@ import { setTenant } from "@/lib/organization-context";
 import { saveOrganizationRecord } from "@/lib/organization-records";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ArrowRight, Loader2 } from "lucide-react";
@@ -23,6 +23,9 @@ const GOALS = [
   "Improve retention",
   "Expand to new markets",
 ];
+const REVENUE = ["Pre-revenue", "Under $100K", "$100K–$1M", "$1M–$10M", "$10M+"];
+const EMPLOYEES = ["Just me", "2–10", "11–50", "51–200", "200+"];
+const inputCls = "w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60";
 const CHANNELS = ["LinkedIn", "X / Twitter", "Newsletter", "Cold outbound", "Inbound SEO", "Partnerships"];
 
 function toggle(arr: string[], v: string) {
@@ -39,25 +42,33 @@ function Onboarding() {
   const [goals, setGoals] = useState<string[]>([]);
   const [channels, setChannels] = useState<string[]>([]);
   const [constraints, setConstraints] = useState("");
+  const [country, setCountry] = useState("");
+  const [revenueRange, setRevenueRange] = useState(REVENUE[0]);
+  const [employeeRange, setEmployeeRange] = useState(EMPLOYEES[0]);
+  const [challenges, setChallenges] = useState("");
+  const [timezone, setTimezone] = useState("UTC");
+  const [wakeHour, setWakeHour] = useState(5);
+  const [notification, setNotification] = useState<"email" | "in_app" | "none">("email");
+  useEffect(() => { setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"); }, []);
 
   const submit = useMutation({
     mutationFn: async () => {
       const { data: userData } = await supabase.auth.getUser();
       const uid = userData.user?.id;
       if (!uid) throw new Error("Not signed in");
-      const tz =
-        Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      const tz = timezone.trim() || "UTC";
+      try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { throw new Error("Enter a valid timezone, e.g. Africa/Lagos or Europe/London."); }
 
       const state = await getOrganizationContext();
       const organizationId = state.active?.id ?? (await createOrganization({ data: { name, timezone: tz } })).id;
       setTenant({ organizationId, businessId: null }, uid, state.active?.role ?? "owner");
-      const { id: businessId } = await saveOrganizationRecord("businesses", { name, stage, sector, goals, channels, constraints });
+      const { id: businessId } = await saveOrganizationRecord("businesses", { name, stage, sector, goals, channels, constraints, country: country || null, revenue_range: revenueRange, employee_range: employeeRange, challenges: challenges || null, notification_preference: notification });
       await selectOrganization({ data: { organizationId, businessId } });
       setTenant({ organizationId, businessId }, uid, state.active?.role ?? "owner");
 
       const { error: profErr } = await supabase
         .from("profiles")
-        .update({ timezone: tz, onboarded_at: new Date().toISOString() })
+        .update({ timezone: tz, wake_hour: wakeHour, onboarded_at: new Date().toISOString() })
         .eq("id", uid);
       if (profErr) throw profErr;
     },
@@ -117,10 +128,20 @@ function Onboarding() {
                 ))}
               </div>
             </Field>
+            <Field label="Country">
+              <input aria-label="Country" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="Nigeria" className={inputCls} />
+            </Field>
+            <Field label="Annual revenue range">
+              <div className="flex flex-wrap gap-2">{REVENUE.map((r) => <Pill key={r} active={revenueRange === r} onClick={() => setRevenueRange(r)}>{r}</Pill>)}</div>
+            </Field>
+            <Field label="Employees">
+              <div className="flex flex-wrap gap-2">{EMPLOYEES.map((r) => <Pill key={r} active={employeeRange === r} onClick={() => setEmployeeRange(r)}>{r}</Pill>)}</div>
+            </Field>
           </>
         )}
 
         {step === 1 && (
+          <>
           <Field label="Goals (pick any)">
             <div className="flex flex-wrap gap-2">
               {GOALS.map((g) => (
@@ -130,6 +151,10 @@ function Onboarding() {
               ))}
             </div>
           </Field>
+          <Field label="Main challenges (optional)">
+            <textarea aria-label="Main challenges" value={challenges} onChange={(e) => setChallenges(e.target.value)} rows={3} placeholder="Long sales cycles, inconsistent lead flow." className={inputCls} />
+          </Field>
+          </>
         )}
 
         {step === 2 && (
@@ -155,6 +180,21 @@ function Onboarding() {
                 placeholder="Solo founder, 10 hrs/week on growth, $2K/mo marketing budget."
                 className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
               />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Timezone (detected — edit if wrong)">
+                <input aria-label="Timezone" value={timezone} onChange={(e) => setTimezone(e.target.value)} className={inputCls} />
+              </Field>
+              <Field label="Brief wake-up time">
+                <select aria-label="Brief wake-up time" value={wakeHour} onChange={(e) => setWakeHour(Number(e.target.value))} className={inputCls}>
+                  {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="Notify me about new briefs">
+              <div className="flex flex-wrap gap-2">
+                {([["email", "Email"], ["in_app", "In the app"], ["none", "Don't notify"]] as const).map(([v, l]) => <Pill key={v} active={notification === v} onClick={() => setNotification(v)}>{l}</Pill>)}
+              </div>
             </Field>
           </>
         )}

@@ -71,6 +71,20 @@
       "when": 1795266693382,
       "tag": "0009_p2_linked_record_and_social_persistence_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795267670397,
+      "tag": "0010_p3_multi_business_brain",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795267929614,
+      "tag": "0011_p3_business_guard_order",
+      "breakpoints": true
     }
   ]
 }

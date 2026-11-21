@@ -14,4 +14,5 @@
 - Validate active organisation membership, capability and linked business on every server request and transactional persistence; creator UUIDs are attribution, not ownership authority.
 - Scope client cache identity by user, organisation and business; selection hints never grant access, and switching cancels queries and remounts editor state to prevent cross-context writes.
 - Membership role changes use locked database operations, while saves hold membership locks, because revocation and last-owner changes must agree with in-flight persistence.
-- Organisation invitations store hashed one-use tokens and require a verified matching email; keep platform privileges separate from organisation roles.
+- Organisation invitations store hashed one-use tokens and require a verified matching email; keep platform privileges separate from organisation roles.- Every business-scoped record requires a business and is read with an exact business filter (never "or no business"), and agents receive only the active business's Business Brain via the shared builder, because unassigned rows leak across businesses.
+- Agent settings without a business are organisation defaults; business rows override prompts and a pause at either level wins, so one business's override never affects another.

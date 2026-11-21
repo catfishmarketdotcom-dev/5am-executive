@@ -693,7 +693,7 @@ export type Database = {
           action: string
           agent: string
           brief_id: string | null
-          business_id: string | null
+          business_id: string
           created_at: string
           detail: string | null
           id: string
@@ -704,7 +704,7 @@ export type Database = {
           action: string
           agent: string
           brief_id?: string | null
-          business_id?: string | null
+          business_id: string
           created_at?: string
           detail?: string | null
           id?: string
@@ -715,7 +715,7 @@ export type Database = {
           action?: string
           agent?: string
           brief_id?: string | null
-          business_id?: string | null
+          business_id?: string
           created_at?: string
           detail?: string | null
           id?: string
@@ -749,6 +749,7 @@ export type Database = {
       org_agent_settings: {
         Row: {
           agent: string
+          business_id: string | null
           created_at: string
           custom_prompt: string | null
           enabled: boolean
@@ -759,6 +760,7 @@ export type Database = {
         }
         Insert: {
           agent: string
+          business_id?: string | null
           created_at?: string
           custom_prompt?: string | null
           enabled?: boolean
@@ -769,6 +771,7 @@ export type Database = {
         }
         Update: {
           agent?: string
+          business_id?: string | null
           created_at?: string
           custom_prompt?: string | null
           enabled?: boolean
@@ -778,6 +781,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "org_agent_settings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "org_agent_settings_organization_fk"
             columns: ["organization_id"]
@@ -839,7 +849,7 @@ export type Database = {
         Row: {
           biggest_risk: string | null
           brief_date: string
-          business_id: string | null
+          business_id: string
           created_at: string
           generation_revision: number
           id: string
@@ -855,7 +865,7 @@ export type Database = {
         Insert: {
           biggest_risk?: string | null
           brief_date?: string
-          business_id?: string | null
+          business_id: string
           created_at?: string
           generation_revision?: number
           id?: string
@@ -871,7 +881,7 @@ export type Database = {
         Update: {
           biggest_risk?: string | null
           brief_date?: string
-          business_id?: string | null
+          business_id?: string
           created_at?: string
           generation_revision?: number
           id?: string
@@ -901,45 +911,138 @@ export type Database = {
           },
         ]
       }
+      org_business_knowledge: {
+        Row: {
+          business_id: string
+          content: string | null
+          created_at: string
+          id: string
+          kind: string
+          organization_id: string
+          title: string
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          business_id: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          organization_id: string
+          title: string
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Update: {
+          business_id?: string
+          content?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          organization_id?: string
+          title?: string
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "org_business_knowledge_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_business_knowledge_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_businesses: {
         Row: {
+          archived_at: string | null
+          challenges: string | null
           channels: string[]
+          competitors: string | null
           constraints: string | null
+          country: string | null
           created_at: string
+          employee_range: string | null
           goals: string[]
           id: string
+          location: string | null
+          marketing_strategy: string | null
           name: string
+          notification_preference: string
+          operating_model: string | null
+          operating_procedures: string | null
           organization_id: string | null
+          products_services: string | null
+          revenue_range: string | null
           sector: string | null
           stage: string | null
+          target_customers: string | null
           updated_at: string
           user_id: string
           voice_notes: string | null
         }
         Insert: {
+          archived_at?: string | null
+          challenges?: string | null
           channels?: string[]
+          competitors?: string | null
           constraints?: string | null
+          country?: string | null
           created_at?: string
+          employee_range?: string | null
           goals?: string[]
           id?: string
+          location?: string | null
+          marketing_strategy?: string | null
           name: string
+          notification_preference?: string
+          operating_model?: string | null
+          operating_procedures?: string | null
           organization_id?: string | null
+          products_services?: string | null
+          revenue_range?: string | null
           sector?: string | null
           stage?: string | null
+          target_customers?: string | null
           updated_at?: string
           user_id: string
           voice_notes?: string | null
         }
         Update: {
+          archived_at?: string | null
+          challenges?: string | null
           channels?: string[]
+          competitors?: string | null
           constraints?: string | null
+          country?: string | null
           created_at?: string
+          employee_range?: string | null
           goals?: string[]
           id?: string
+          location?: string | null
+          marketing_strategy?: string | null
           name?: string
+          notification_preference?: string
+          operating_model?: string | null
+          operating_procedures?: string | null
           organization_id?: string | null
+          products_services?: string | null
+          revenue_range?: string | null
           sector?: string | null
           stage?: string | null
+          target_customers?: string | null
           updated_at?: string
           user_id?: string
           voice_notes?: string | null
@@ -957,7 +1060,7 @@ export type Database = {
       org_mentions: {
         Row: {
           author: string | null
-          business_id: string | null
+          business_id: string
           created_at: string
           external_url: string
           id: string
@@ -979,7 +1082,7 @@ export type Database = {
         }
         Insert: {
           author?: string | null
-          business_id?: string | null
+          business_id: string
           created_at?: string
           external_url: string
           id?: string
@@ -1001,7 +1104,7 @@ export type Database = {
         }
         Update: {
           author?: string | null
-          business_id?: string | null
+          business_id?: string
           created_at?: string
           external_url?: string
           id?: string
@@ -1040,6 +1143,7 @@ export type Database = {
       }
       org_monitor_keywords: {
         Row: {
+          business_id: string
           created_at: string
           id: string
           keyword: string
@@ -1048,6 +1152,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          business_id: string
           created_at?: string
           id?: string
           keyword: string
@@ -1056,6 +1161,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          business_id?: string
           created_at?: string
           id?: string
           keyword?: string
@@ -1064,6 +1170,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "org_monitor_keywords_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "org_monitor_keywords_organization_fk"
             columns: ["organization_id"]
@@ -1076,7 +1189,7 @@ export type Database = {
       org_opportunities: {
         Row: {
           brief_id: string | null
-          business_id: string | null
+          business_id: string
           content_edited: boolean
           created_at: string
           discovered_at: string
@@ -1097,7 +1210,7 @@ export type Database = {
         }
         Insert: {
           brief_id?: string | null
-          business_id?: string | null
+          business_id: string
           content_edited?: boolean
           created_at?: string
           discovered_at?: string
@@ -1118,7 +1231,7 @@ export type Database = {
         }
         Update: {
           brief_id?: string | null
-          business_id?: string | null
+          business_id?: string
           content_edited?: boolean
           created_at?: string
           discovered_at?: string
@@ -1165,7 +1278,7 @@ export type Database = {
         Row: {
           agent: string | null
           brief_id: string | null
-          business_id: string | null
+          business_id: string
           created_at: string
           detail: string | null
           due_date: string | null
@@ -1183,7 +1296,7 @@ export type Database = {
         Insert: {
           agent?: string | null
           brief_id?: string | null
-          business_id?: string | null
+          business_id: string
           created_at?: string
           detail?: string | null
           due_date?: string | null
@@ -1201,7 +1314,7 @@ export type Database = {
         Update: {
           agent?: string | null
           brief_id?: string | null
-          business_id?: string | null
+          business_id?: string
           created_at?: string
           detail?: string | null
           due_date?: string | null

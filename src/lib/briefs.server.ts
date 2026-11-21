@@ -5,6 +5,7 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { activeAssignment } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import { agents } from "./agents";
+import { businessBrainContext } from "./business-brain";
 import { runScoutWithControl } from "@/lib/scout.server";
 import { businessClock, normalizeSourceUrl, type BriefRunResult } from "./reliability";
 import { claimBrief, commitBrief, releaseBrief } from "./reliability.server";
@@ -54,11 +55,11 @@ export async function generateBriefForUser(
   options: { regenerate?: boolean; now?: Date; organizationId: string; businessId: string },
 ): Promise<BriefRunResult> {
   const capturedNow = options.now ?? new Date();
-  const initialPolicy = await readAgentPolicy(supabase, options.organizationId);
+  const initialPolicy = await readAgentPolicy(supabase, options.organizationId, options.businessId);
   if (initialPolicy.paused.has("ceo")) throw new Error("Avery is paused. Enable the CEO agent in Settings to generate a brief.");
 
   const [{ data: business, error: businessError }, { data: profile, error: profileError }] = await Promise.all([
-    supabase.from("org_businesses").select("*").eq("organization_id", options.organizationId).eq("id", options.businessId).maybeSingle(),
+    supabase.from("org_businesses").select("*").eq("organization_id", options.organizationId).eq("id", options.businessId).is("archived_at", null).maybeSingle(),
     supabase.from("organizations").select("*").eq("id", options.organizationId).eq("status", "active").maybeSingle(),
   ]);
 
@@ -73,15 +74,9 @@ export async function generateBriefForUser(
   const { settings: agentSettings, paused: enabledIds } = initialPolicy;
   const activeAgents = agents.filter(a => !enabledIds.has(a.id));
 
-  const businessContext = business
-    ? `Business: ${business.name}
-Stage: ${business.stage ?? "unspecified"}
-Sector: ${business.sector ?? "unspecified"}
-Goals: ${(business.goals ?? []).join(", ") || "unspecified"}
-Channels: ${(business.channels ?? []).join(", ") || "unspecified"}
-Constraints: ${business.constraints ?? "none stated"}
-Voice notes: ${business.voice_notes ?? "none"}`
-    : "Business context unavailable.";
+  const { data: knowledge, error: knowledgeError } = await supabase.from("org_business_knowledge").select("title,kind,content,url").eq("organization_id", options.organizationId).eq("business_id", business.id).order("created_at").limit(12);
+  if (knowledgeError) throw new Error("Business settings could not be read. Please retry.");
+  const businessContext = businessBrainContext(business, knowledge ?? []);
 
   const pausedNote = enabledIds.size
     ? `\n\nPaused agents (omit their contributions): ${Array.from(enabledIds).join(", ")}`
@@ -113,7 +108,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
   if (!enabledIds.has("social")) {
     const { data, error } = await supabase.from("org_mentions")
       .select("platform,matched_keyword,sentiment,intent,score,summary,snippet")
-      .eq("organization_id", options.organizationId).or(`business_id.eq.${options.businessId},business_id.is.null`).eq("status", "new").order("score", { ascending: false }).limit(8);
+      .eq("organization_id", options.organizationId).eq("business_id", options.businessId).eq("status", "new").order("score", { ascending: false }).limit(8);
     if (error) throw new Error("Social signals could not be read. Please retry.");
     recentMentions = data ?? [];
   }
@@ -167,7 +162,7 @@ Generate today's morning brief. Rules:
   }
 
   // Re-read settings after AI work: pausing during a run prevents new assignments.
-  const finalPolicy = await readAgentPolicy(supabase, options.organizationId);
+  const finalPolicy = await readAgentPolicy(supabase, options.organizationId, options.businessId);
   if (finalPolicy.paused.has("ceo")) throw new Error("Avery was paused. No new brief was saved.");
   const blocked = new Set([...enabledIds, ...finalPolicy.paused]);
   output.todays_three = output.todays_three.slice(0, 3);

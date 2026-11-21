@@ -1,3 +1,4 @@
+import { businessBrainContext } from "./business-brain";
 import { executionFailure, providerFailure, type ExecutionResult } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import Firecrawl from "@mendable/firecrawl-js";
@@ -109,7 +110,7 @@ export async function runSocialSweepForUser(
   userId: string,
   tenant: { organizationId: string; businessId: string },
 ): Promise<ExecutionResult<{ inserted: number; classified: number }>> {
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
   const firecrawlKey = process.env['FIRECRAWL_API_KEY'];
   const aiKey = process.env['LOVABLE_API_KEY'];
@@ -118,7 +119,7 @@ export async function runSocialSweepForUser(
   }
 
   const [{ data: keywords, error: keywordsError }, { data: business, error: businessError }] = await Promise.all([
-    supabase.from("org_monitor_keywords").select("keyword,kind").eq("organization_id", tenant.organizationId),
+    supabase.from("org_monitor_keywords").select("keyword,kind").eq("organization_id", tenant.organizationId).eq("business_id", tenant.businessId),
     supabase.from("org_businesses").select("*").eq("organization_id", tenant.organizationId).eq("id", tenant.businessId).maybeSingle(),
   ]);
 
@@ -140,7 +141,7 @@ export async function runSocialSweepForUser(
   const { data: existing, error: existingError } = await supabase
     .from("org_mentions")
     .select("external_url")
-    .eq("organization_id", tenant.organizationId)
+    .eq("organization_id", tenant.organizationId).eq("business_id", tenant.businessId)
     .in("external_url", urls);
   if (existingError) return executionFailure("DATA_FAILED", "Existing mentions could not be checked. Please retry.");
   const seen = new Set((existing ?? []).map((x) => x.external_url));
@@ -154,11 +155,7 @@ export async function runSocialSweepForUser(
 
   // Classify + draft reply in one AI pass
   const gateway = createLovableAiGatewayProvider(aiKey);
-  const businessCtx = business
-    ? `You reply on behalf of: ${business.name} — ${business.sector ?? ""}.
-Voice: ${business.voice_notes ?? "professional, helpful, concise"}.
-Constraints: ${business.constraints ?? "none"}.`
-    : "You reply on behalf of a small business. Voice: helpful and concise.";
+  const businessCtx = `You reply on behalf of this business only:\n${businessBrainContext(business)}`;
 
   const batchInput = dedup
     .slice(0, 30)
@@ -191,7 +188,7 @@ ${batchInput}`,
 
   const byUrl = new Map(classified.map((c) => [c.external_url, c]));
 
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new mentions were saved."); }
   const rows = dedup.slice(0, 30).map((m) => {
     const c = byUrl.get(m.external_url);
@@ -230,7 +227,7 @@ export async function regenerateReplyForMention(
   tone: string,
   tenant: { organizationId: string; businessId: string },
 ): Promise<ExecutionResult<{ suggested_reply: string }>> {
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
   const aiKey = process.env['LOVABLE_API_KEY'];
   if (!aiKey) return executionFailure("MISSING_CONFIG", "AI is not configured. Ask the app owner to reconnect AI services.");
@@ -240,7 +237,7 @@ export async function regenerateReplyForMention(
       .from("org_mentions")
       .select("*")
       .eq("id", mentionId)
-      .eq("organization_id", tenant.organizationId)
+      .eq("organization_id", tenant.organizationId).eq("business_id", tenant.businessId)
       .maybeSingle(),
     supabase.from("org_businesses").select("*").eq("organization_id", tenant.organizationId).eq("id", tenant.businessId).maybeSingle(),
   ]);
@@ -264,14 +261,14 @@ Author: ${mention.author ?? "unknown"}
 Write the reply.`,
   })); } catch (error) { return providerFailure(error, "AI_FAILED"); }
 
-  try { if ((await readAgentPolicy(supabase, tenant.organizationId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  try { if ((await readAgentPolicy(supabase, tenant.organizationId, tenant.businessId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No reply was saved."); }
   const reply = text.trim();
   const { data: updated, error: saveError } = await supabase
     .from("org_mentions")
     .update({ suggested_reply: reply })
     .eq("id", mentionId)
-    .eq("organization_id", tenant.organizationId).select("id");
+    .eq("organization_id", tenant.organizationId).eq("business_id", tenant.businessId).select("id");
 
   if (saveError || updated?.length !== 1) return executionFailure("DATA_FAILED", "The reply could not be saved. Please retry.");
   return { success: true, status: "success", data: { suggested_reply: reply } };

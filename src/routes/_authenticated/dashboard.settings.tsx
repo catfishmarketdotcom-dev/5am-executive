@@ -260,8 +260,27 @@ function ProfileForm({ profile }: { profile: any }) {
 }
 
 function AgentsForm() {
+  const [level, setLevel] = useState<"organization" | "business">("organization");
+  return (
+    <div className="space-y-3">
+      <div role="radiogroup" aria-label="Agent settings level" className="flex flex-wrap gap-2 text-xs">
+        {(["organization", "business"] as const).map((l) => (
+          <button key={l} type="button" role="radio" aria-checked={level === l} onClick={() => setLevel(l)}
+            className={"rounded-full border px-3 py-1.5 " + (level === l ? "border-gold/60 bg-gold/10 text-gold" : "border-border text-muted-foreground")}>
+            {l === "organization" ? "Organisation default" : "This business only"}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">Business settings override the organisation default prompt. Pausing at either level pauses the agent for this business.</p>
+      <AgentsLevelForm key={level} level={level} />
+    </div>
+  );
+}
+
+function AgentsLevelForm({ level }: { level: "organization" | "business" }) {
   const qc = useQueryClient();
-  const { data: settings } = useSuspenseQuery(agentSettingsQuery());
+  const { data: allSettings } = useSuspenseQuery(agentSettingsQuery());
+  const settings = allSettings.filter((x) => (level === "business" ? x.business_id !== null : x.business_id === null));
 
   // Local editable state keyed by agent id
   type Row = { enabled: boolean; custom_prompt: string };
@@ -294,7 +313,7 @@ function AgentsForm() {
     setSavingId(agentId);
     try {
       const row = rows[agentId];
-      await saveOrganizationRecord("agent_settings", { agent: agentId, enabled: row.enabled, custom_prompt: row.custom_prompt || null });
+      await saveOrganizationRecord("agent_settings", { agent: agentId, enabled: row.enabled, custom_prompt: row.custom_prompt || null, scope: level });
       toast.success("Agent updated");
       qc.invalidateQueries({ queryKey: ["agent_settings"] });
     } catch (e) {
