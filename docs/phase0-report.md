@@ -2,6 +2,16 @@
 
 Date: November 21, 2026. Scope: existing app hardening only; no tenancy, n8n, or additional agent runtimes.
 
+## Explicit acceptance decision
+
+**P0 acceptance: CONDITIONAL.** The five scoped security/data-integrity changes passed the recorded automated and signed-in preview checks. Hosted scheduled delivery remains **NOT VERIFIED**; this is not unconditional production acceptance or a claim that the project is complete.
+
+**Remaining acceptance gate:** Publish the hardened app, verify the managed hosted callback, and confirm a real scheduled brief is persisted and visible to its intended user. Reassess P0 acceptance after recording that evidence.
+
+Evidence scope: the Phase 0 implementation and cloud configuration assessed on November 21, 2026. The checks below were recorded during that implementation; this reporting update does not rerun or extend those checks.
+
+Future phases follow the [phase acceptance register and template](phase-acceptance.md).
+
 ## Results
 
 | Check | Result | Evidence |
@@ -59,6 +69,27 @@ Tests that use fake provider responses are security isolation tests, not simulat
 - `roadmap.md`: task completion and remaining hosted-verification blocker.
 - `docs/phase0-report.md`: this report.
 - `package.json`, `bun.lock`: required targeted security package versions.
+
+### Acceptance-report follow-up
+
+- `docs/phase-acceptance.md`: added the phase register, acceptance labels, and required closing-report template for P0–P7.
+- `docs/phase0-report.md`: added explicit conditional acceptance, migration and failed-test summaries, and the reporting-only verification boundary.
+- `roadmap.md`: recorded completion of the acceptance reporting standard; hosted delivery gate remains open.
+
+## Migrations added
+
+**None.** P0 used the existing application schema and ownership policies. Managed schedule replacement was a hosted configuration change, not an application schema migration.
+
+## Tests run and failed tests
+
+- Automated: `bun test ./src/lib/phase0.test.js` — **PASS**, 10 tests, 50 assertions, zero failures during Phase 0 implementation.
+- Signed-in preview checks: all eight dashboard onboarding redirects, onboarding submission, saved agent pauses, and the missing-keyword inbox error — **PASS**; procedures and observed results are listed in the Results table.
+- Preview HTTP checks: invalid cron credentials — **PASS**, HTTP 401 for each recorded invalid credential class.
+- Browser boundary inspection: 126 served modules inspected — **PASS** within preview scope only.
+- Automatic compilation: **PASS** after the recorded package compatibility adjustment.
+- **Failed tests:** No failed automated tests were reported in the recorded final run. The implementation required a package compatibility adjustment before compilation passed; the original compiler diagnostic is not retained in this report. Compilation is not counted as a test.
+- **Unrun / not verified:** Hosted callback execution and real scheduled delivery. No hosted overnight test was performed. Passing isolated provider tests does not verify live provider success or production delivery.
+- This documentation follow-up changes no application behavior; no additional application tests were run for it.
 
 ## Cloud configuration
 
