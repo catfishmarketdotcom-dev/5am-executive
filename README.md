@@ -97,6 +97,30 @@ src/
 
 ---
 
+## Phase 0 — Security and Data Integrity
+
+Implemented November 21, 2026. See [the verification report](docs/phase0-report.md) for changed files, PASS results, and remaining limitations.
+
+- Scheduled brief requests reject public keys, missing headers, malformed bearer tokens, and incorrect credentials with a generic HTTP 401.
+- `CRON_SECRET` is private server configuration. Managed schedules use the separately managed `LOVABLE_CRON_SECRET` with timing-safe verification and rotation support. Neither credential is client configuration.
+- Every dashboard view inherits a profile-completion check from the dashboard parent; onboarding remains accessible behind the normal sign-in gate.
+- Nova is Social Intelligence; Iris is Research. New social prompts, replies, activity logs, and labels use Nova. Historical rows are not rewritten.
+- Scout and Social return structured outcomes: success, no results, paused, missing configuration, search failure, AI failure, rate limit, or data failure. Failures are visible instead of masquerading as empty results.
+- Paused Scout, Social, and CEO executions stop before external work. Settings are rechecked before persistence. Brief-generated tasks and opportunities exclude paused and unknown agent identities.
+- Brief synthesis no longer instructs AI to invent demo customers, revenue, or completed work. Recommendations remain proposals, not executed workflows.
+
+### Scheduled briefs
+
+The legacy public-key schedule is inactive. Its replacement, `generate-morning-briefs-private`, checks the existing `/api/public/hooks/generate-briefs` callback every 15 minutes (96 checks/day). The hosted callback has **not been published or production-tested** in this phase. Publish the hardened app before relying on scheduled delivery. Invalid legacy callers now receive 401.
+
+### Tests
+
+```bash
+bun test ./src/lib/phase0.test.js
+```
+
+Tests use isolated fake providers to exercise errors and prove paused executions never call a provider; they do not seed simulated app data. Signed-in preview verification uses a temporary real app account and exercises onboarding, persisted pause settings, server calls, and HTTP authorization.
+
 ## Current Status
 
 **Phase**: Private beta — Auth, onboarding, brief generation, and social listening all live.
@@ -114,7 +138,7 @@ src/
 - Dark "Midnight Executive" theme, responsive design
 
 ### What Is Still Placeholder / In Progress
-- 5:00 AM cron scheduler (manual trigger works; pg_cron job pending)
+- Morning schedule: privately authenticated replacement configured; publication and hosted delivery verification still pending
 - Stripe billing and trial gating
 - Email / Telegram / WhatsApp brief delivery
 - Direct-reply back to Reddit / X from the Social Inbox (Copy works; send is next)
@@ -385,6 +409,8 @@ bun run build
 
 ### Environment Variables
 
+Private values are stored in Lovable Cloud’s encrypted secret store, never in committed `.env` files. Do not create `VITE_` versions of private credentials. Managed secrets are provisioned by their integrations.
+
 ```text
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
@@ -392,7 +418,11 @@ VITE_SUPABASE_PROJECT_ID=
 SUPABASE_SERVICE_ROLE_KEY=      # server-only, never expose to client
 STRIPE_SECRET_KEY=              # server-only
 STRIPE_PUBLISHABLE_KEY=
-LOVABLE_AI_API_KEY=             # server-only
+LOVABLE_API_KEY=                # server-only, managed Lovable AI credential
+FIRECRAWL_API_KEY=              # server-only, connector-managed search credential
+CRON_SECRET=                   # server-only, encrypted app-owned private bearer credential
+LOVABLE_CRON_SECRET=            # server-only, integration-managed scheduling credential
+LOVABLE_CRON_SECRET_PREVIOUS=   # optional server-only rotation credential
 ```
 
 ### Adding a New Dashboard View

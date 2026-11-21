@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/page-meta";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
+  head: () => pageMeta("Command Center — 5AM CEO", "Your business brief, opportunities, tasks, and executive activity."),
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(profileQuery()),
@@ -39,9 +41,6 @@ function Dashboard() {
   const { data: opportunities } = useSuspenseQuery(opportunitiesQuery());
   const { data: tasks } = useSuspenseQuery(tasksQuery());
 
-  if (profile && !profile.onboarded_at) {
-    return <Navigate to="/onboarding" />;
-  }
 
   const firstName =
     profile?.full_name?.split(" ")[0] ?? business?.name ?? "there";
@@ -52,7 +51,7 @@ function Dashboard() {
   });
 
   const todaysThree = Array.isArray(brief?.todays_three)
-    ? (brief!.todays_three as { title: string; detail?: string }[])
+    ? (brief?.todays_three as { title: string; detail?: string }[])
     : [];
   const openTasks = tasks.filter((t) => t.status !== "done").slice(0, 5);
 

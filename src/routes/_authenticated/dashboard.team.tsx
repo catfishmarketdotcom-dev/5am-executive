@@ -1,10 +1,11 @@
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { agents } from "@/lib/agents";
 import { agentLogsQuery, tasksQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/dashboard/team")({
-  head: () => ({ meta: [{ title: "Executive Team — 5AM CEO" }] }),
+  head: () => pageMeta("Executive Team — 5AM CEO", "View the eight executive identities and recorded activity."),
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(agentLogsQuery(200)),
@@ -64,7 +65,7 @@ function Team() {
 
       <section className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {agents.map((a) => {
-          const s = stats.get(a.id)!;
+          const s = stats.get(a.id) ?? { actions: 0, tasksDone: 0, tasksOpen: 0 };
           const status = statusOf(s.lastReport);
           const lastLabel = s.lastReport
             ? s.lastReport.toLocaleString(undefined, {

@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { pageMeta } from "@/lib/page-meta";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sunrise, Loader2, RefreshCw, ArrowLeft } from "lucide-react";
@@ -13,7 +14,7 @@ import {
 import { generateBrief } from "@/lib/briefs.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/briefing")({
-  head: () => ({ meta: [{ title: "Morning Brief — 5AM CEO" }] }),
+  head: () => pageMeta("Morning Brief — 5AM CEO", "Read your personalized evidence-based executive briefing."),
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(profileQuery()),
@@ -51,11 +52,10 @@ function Briefing() {
     },
   });
 
-  if (profile && !profile.onboarded_at) return <Navigate to="/onboarding" />;
 
   const firstName = profile?.full_name?.split(" ")[0] ?? business?.name ?? "founder";
   const todaysThree = Array.isArray(brief?.todays_three)
-    ? (brief!.todays_three as { title: string; detail: string }[])
+    ? (brief?.todays_three as { title: string; detail: string }[])
     : [];
   const revenue = (brief?.revenue_snapshot ?? {}) as {
     forecast?: string;

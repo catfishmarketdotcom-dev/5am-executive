@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -14,7 +15,7 @@ import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/_authenticated/dashboard/settings")({
-  head: () => ({ meta: [{ title: "Settings — 5AM CEO" }] }),
+  head: () => pageMeta("Settings — 5AM CEO", "Manage your business context, listening keywords, and AI executives."),
   loader: async ({ context }) => {
     await Promise.all([
       context.queryClient.ensureQueryData(profileQuery()),

@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,7 +10,7 @@ import { resolveAgent } from "@/lib/agents";
 import { runScout } from "@/lib/scout.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/opportunities")({
-  head: () => ({ meta: [{ title: "Opportunities — 5AM CEO" }] }),
+  head: () => pageMeta("Opportunities — 5AM CEO", "Review sourced opportunities discovered by Rhea."),
   loader: ({ context }) => context.queryClient.ensureQueryData(opportunitiesQuery()),
   component: Opps,
 });
@@ -21,10 +23,12 @@ function Opps() {
   const scoutMutation = useMutation({
     mutationFn: () => scout(),
     onSuccess: async (res) => {
-      if (res.inserted === 0) {
+      if (!res.success) { toast.error(res.error.message); return; }
+      if (res.status === "paused") { toast.message("Rhea is paused. Enable Scout in Settings to run a sweep."); return; }
+      if (res.data.inserted === 0) {
         toast.message("Rhea swept the web — nothing actionable surfaced.");
       } else {
-        toast.success(`Rhea surfaced ${res.inserted} new opportunities.`);
+        toast.success(`Rhea surfaced ${res.data.inserted} new opportunities.`);
       }
       await qc.invalidateQueries({ queryKey: ["opportunities"] });
     },
@@ -45,7 +49,7 @@ function Opps() {
             Live signals Rhea pulls from the open web, tenders, and competitor moves.
           </p>
         </div>
-        <button
+        <Button variant="ghost"
           onClick={() => scoutMutation.mutate()}
           disabled={scoutMutation.isPending}
           className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2 text-xs font-medium uppercase tracking-wider transition hover:border-gold hover:text-gold disabled:opacity-50"
@@ -56,9 +60,10 @@ function Opps() {
             <Radar className="h-3.5 w-3.5" />
           )}
           Run Scout
-        </button>
+        </Button>
       </header>
 
+      {scoutMutation.data && !scoutMutation.data.success && <p role="alert" className="text-sm text-destructive">{scoutMutation.data.error.message}</p>}
       {opportunities.length === 0 ? (
         <EmptyState onScout={() => scoutMutation.mutate()} loading={scoutMutation.isPending} />
       ) : (
@@ -127,14 +132,14 @@ function EmptyState({ onScout, loading }: { onScout: () => void; loading: boolea
         Rhea can sweep the web right now, or wait for your next morning brief.
       </p>
       <div className="mt-6 flex items-center justify-center gap-3">
-        <button
+        <Button variant="ghost"
           onClick={onScout}
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-sm bg-gold px-5 py-2.5 text-sm font-medium text-gold-foreground transition hover:opacity-90 disabled:opacity-60"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radar className="h-4 w-4" />}
           Run Scout now
-        </button>
+        </Button>
         <Link
           to="/dashboard/briefing"
           className="rounded-sm border border-border px-5 py-2.5 text-sm transition hover:border-gold hover:text-gold"

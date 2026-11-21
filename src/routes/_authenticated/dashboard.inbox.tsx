@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,7 +37,7 @@ const TABS = [
 type TabKey = (typeof TABS)[number]["key"];
 
 export const Route = createFileRoute("/_authenticated/dashboard/inbox")({
-  head: () => ({ meta: [{ title: "Social Inbox — 5AM CEO" }] }),
+  head: () => pageMeta("Social Inbox — 5AM CEO", "Nova’s real social mentions, sentiment, and reply drafts."),
   loader: ({ context }) => context.queryClient.ensureQueryData(mentionsQuery()),
   component: InboxPage,
 });
@@ -50,8 +52,10 @@ function InboxPage() {
   const sweep = useMutation({
     mutationFn: () => sweepFn(),
     onSuccess: (r) => {
+      if (!r.success) { toast.error(r.error.message); return; }
+      if (r.status === "paused") { toast.message("Nova is paused. Enable Social Intelligence in Settings to run a sweep."); return; }
       toast.success(
-        r.inserted ? `Iris surfaced ${r.inserted} new mentions.` : "Nothing new right now.",
+        r.data.inserted ? `Nova surfaced ${r.data.inserted} new mentions.` : "Nothing new right now.",
       );
       qc.invalidateQueries({ queryKey: ["mentions"] });
       qc.invalidateQueries({ queryKey: ["agent_logs"] });
@@ -94,7 +98,7 @@ function InboxPage() {
     <div className="mx-auto max-w-6xl space-y-8">
       <header className="flex flex-col gap-4 border-b border-border/50 pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-gold">Iris · Social CEO</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-gold">Nova · Social CEO</p>
           <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">
             Social Inbox
           </h1>
@@ -102,7 +106,7 @@ function InboxPage() {
             Every mention across Reddit, X, and the open web — scored, sorted, replies drafted.
           </p>
         </div>
-        <button
+        <Button variant="ghost"
           type="button"
           onClick={() => sweep.mutate()}
           disabled={sweep.isPending}
@@ -114,7 +118,7 @@ function InboxPage() {
             <RefreshCw className="h-4 w-4" />
           )}
           {sweep.isPending ? "Sweeping…" : "Run sweep"}
-        </button>
+        </Button>
       </header>
 
       <div className="flex flex-wrap gap-2">
@@ -141,7 +145,7 @@ function InboxPage() {
                   : null;
           const active = tab === t.key;
           return (
-            <button
+            <Button variant="ghost"
               key={t.key}
               onClick={() => setTab(t.key)}
               className={
@@ -155,11 +159,12 @@ function InboxPage() {
               {count !== null && count > 0 && (
                 <span className="ml-1.5 text-muted-foreground">· {count}</span>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>
 
+      {sweep.data && !sweep.data.success && <p role="alert" className="text-sm text-destructive">{sweep.data.error.message}</p>}
       {filtered.length === 0 ? (
         <EmptyState onSweep={() => sweep.mutate()} pending={sweep.isPending} />
       ) : (
@@ -181,10 +186,10 @@ function EmptyState({ onSweep, pending }: { onSweep: () => void; pending: boolea
       <Inbox className="mx-auto h-8 w-8 text-gold" strokeWidth={1.5} />
       <h2 className="mt-4 font-display text-2xl">Inbox zero.</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-        Add keywords in Settings, then run a sweep. Iris listens across Reddit, X, and the open
+        Add keywords in Settings, then run a sweep. Nova listens across Reddit, X, and the open
         web for anyone talking about you, your competitors, or your category.
       </p>
-      <button
+      <Button variant="ghost"
         type="button"
         onClick={onSweep}
         disabled={pending}
@@ -192,7 +197,7 @@ function EmptyState({ onSweep, pending }: { onSweep: () => void; pending: boolea
       >
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
         Run sweep now
-      </button>
+      </Button>
     </div>
   );
 }
@@ -209,7 +214,7 @@ const SENTIMENT_COLORS: Record<string, string> = {
 function MentionRow({ m, onOpen }: { m: Mention; onOpen: () => void }) {
   return (
     <li>
-      <button
+      <Button variant="ghost"
         onClick={onOpen}
         className="flex w-full items-start gap-4 rounded-sm border border-border bg-surface p-4 text-left transition hover:border-gold/40"
       >
@@ -235,7 +240,7 @@ function MentionRow({ m, onOpen }: { m: Mention; onOpen: () => void }) {
             {m.summary || m.title || m.snippet}
           </p>
         </div>
-      </button>
+      </Button>
     </li>
   );
 }
@@ -250,7 +255,9 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
   const regen = useMutation({
     mutationFn: () => regenFn({ data: { mentionId: mention.id, tone } }),
     onSuccess: (r) => {
-      setReplyDraft(r.suggested_reply);
+      if (!r.success) { toast.error(r.error.message); return; }
+      if (r.status === "paused") { toast.message("Nova is paused. Enable Social Intelligence in Settings to generate replies."); return; }
+      setReplyDraft(r.data.suggested_reply);
       qc.invalidateQueries({ queryKey: ["mentions"] });
       toast.success("New draft ready");
     },
@@ -282,7 +289,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-background/70 backdrop-blur-sm">
-      <button
+      <Button variant="ghost"
         aria-label="Close"
         onClick={onClose}
         className="flex-1"
@@ -292,12 +299,12 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
           <p className="text-xs uppercase tracking-[0.2em] text-gold">
             {mention.platform} · {mention.matched_keyword}
           </p>
-          <button
+          <Button variant="ghost"
             onClick={onClose}
             className="grid h-8 w-8 place-items-center rounded-sm text-muted-foreground hover:bg-surface hover:text-foreground"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="mt-4 space-y-1">
@@ -330,7 +337,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
         {mention.summary && (
           <div className="mt-6 rounded-sm border border-border bg-surface p-4">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              Iris read
+              Nova read
             </p>
             <p className="mt-1 text-sm">{mention.summary}</p>
           </div>
@@ -354,7 +361,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
                 <option>witty</option>
                 <option>formal</option>
               </select>
-              <button
+              <Button variant="ghost"
                 onClick={() => regen.mutate()}
                 disabled={regen.isPending}
                 className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
@@ -365,7 +372,7 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
                   <Sparkles className="h-3 w-3" />
                 )}
                 Regenerate
-              </button>
+              </Button>
             </div>
           </div>
           <textarea
@@ -378,26 +385,26 @@ function MentionDrawer({ mention, onClose }: { mention: Mention; onClose: () => 
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border/50 pt-4">
-          <button
+          <Button variant="ghost"
             onClick={copyReply}
             disabled={!replyDraft}
             className="inline-flex items-center gap-1.5 rounded-sm bg-gold px-4 py-2 text-sm font-medium text-gold-foreground hover:opacity-90 disabled:opacity-50"
           >
             {copying ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             Copy reply
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             onClick={() => setStatus("replied")}
             className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-4 py-2 text-sm hover:border-gold/40"
           >
             <Check className="h-4 w-4" /> Mark replied
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             onClick={() => setStatus("dismissed")}
             className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" /> Dismiss
-          </button>
+          </Button>
         </div>
       </aside>
     </div>

@@ -5,18 +5,15 @@ import { createFileRoute } from "@tanstack/react-router";
  * For each user whose local time is currently in the wake-up hour,
  * generate today's brief (idempotent — re-runs upsert by date).
  *
- * Authenticated via Supabase publishable `apikey` header (pg_cron sends this).
+ * Authenticated using private bearer credentials (never a publishable key).
  */
 export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey =
-          request.headers.get("apikey") ??
-          request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-        if (apiKey !== process.env.SUPABASE_PUBLISHABLE_KEY) {
-          return new Response("Unauthorized", { status: 401 });
-        }
+        const { authorizeBriefCron } = await import("@/lib/cron-auth.server");
+        const rejected = await authorizeBriefCron(request);
+        if (rejected) return rejected;
 
         const { supabaseAdmin } = await import(
           "@/integrations/supabase/client.server"
@@ -30,7 +27,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
 
         if (error) {
           console.error("generate-briefs: profile fetch failed", error);
-          return Response.json({ ok: false, error: error.message }, { status: 500 });
+          return Response.json({ ok: false, error: "Brief scheduling is temporarily unavailable." }, { status: 500 });
         }
 
         const now = new Date();
@@ -38,7 +35,6 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
 
         let triggered = 0;
         let failed = 0;
-        const failures: Array<{ userId: string; error: string }> = [];
 
         for (const p of profiles ?? []) {
           const localHour = currentLocalHour(p.timezone ?? "UTC", now);
@@ -61,8 +57,6 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
             triggered++;
           } catch (e) {
             failed++;
-            const msg = e instanceof Error ? e.message : String(e);
-            failures.push({ userId: p.id, error: msg });
             console.error(`generate-briefs: failed for ${p.id}`, e);
           }
         }
@@ -72,7 +66,6 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
           checked: profiles?.length ?? 0,
           triggered,
           failed,
-          failures,
           utcMinutes,
         });
       },

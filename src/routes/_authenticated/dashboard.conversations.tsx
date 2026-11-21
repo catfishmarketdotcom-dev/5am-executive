@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, MessageSquare } from "lucide-react";
@@ -5,7 +6,7 @@ import { agentLogsQuery } from "@/lib/queries";
 import { resolveAgent } from "@/lib/agents";
 
 export const Route = createFileRoute("/_authenticated/dashboard/conversations")({
-  head: () => ({ meta: [{ title: "Agent Conversations — 5AM CEO" }] }),
+  head: () => pageMeta("Agent Conversations — 5AM CEO", "Review recorded actions from your AI executive team."),
   loader: ({ context }) => context.queryClient.ensureQueryData(agentLogsQuery(100)),
   component: Convos,
 });

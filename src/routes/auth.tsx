@@ -7,6 +7,10 @@ import { ArrowRight, Loader2, Sunrise } from "lucide-react";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
+      { property: "og:title", content: "Sign in — 5AM CEO" },
+      { property: "og:description", content: "Sign in to your 5AM CEO command center." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Sign in — 5AM CEO" },
       { name: "description", content: "Sign in to your 5AM CEO command center." },
       { name: "robots", content: "noindex" },
@@ -66,7 +70,7 @@ function AuthPage() {
     setError(null);
     setLoading(true);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
+      redirect_uri: window.location.origin + "/auth",
     });
     if (result.error) {
       setError(result.error.message);

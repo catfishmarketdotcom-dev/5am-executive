@@ -1,3 +1,4 @@
+import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/dashboard/tasks")({
-  head: () => ({ meta: [{ title: "Tasks — 5AM CEO" }] }),
+  head: () => pageMeta("Tasks — 5AM CEO", "Manage executive assignments, priorities, and deadlines."),
   loader: ({ context }) => context.queryClient.ensureQueryData(tasksQuery()),
   component: Tasks,
 });

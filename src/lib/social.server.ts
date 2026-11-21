@@ -1,3 +1,5 @@
+import { executionFailure, providerFailure, type ExecutionResult } from "./execution";
+import { readAgentPolicy } from "./agent-policy.server";
 import Firecrawl from "@mendable/firecrawl-js";
 import { generateText, Output } from "ai";
 import { z } from "zod";
@@ -56,9 +58,9 @@ function detectPlatform(url: string): RawMention["platform"] {
 
 function extractAuthor(url: string): string | null {
   const reddit = url.match(/reddit\.com\/user\/([^/?#]+)/i);
-  if (reddit) return `u/${reddit[1]}`;
+  if (reddit?.[1]) return `u/${reddit[1]}`;
   const twitter = url.match(/(?:twitter|x)\.com\/([^/?#]+)/i);
-  if (twitter && !["search", "home", "i"].includes(twitter[1])) return `@${twitter[1]}`;
+  if (twitter?.[1] && !["search", "home", "i"].includes(twitter[1])) return `@${twitter[1]}`;
   return null;
 }
 
@@ -95,7 +97,7 @@ async function sweepKeyword(
         });
       }
     } catch (err) {
-      console.error("[social] search failed", q, err);
+      throw err;
     }
   }
   return found;
@@ -104,35 +106,39 @@ async function sweepKeyword(
 export async function runSocialSweepForUser(
   supabase: SupabaseClient,
   userId: string,
-): Promise<{ inserted: number; classified: number }> {
-  const firecrawlKey = process.env.FIRECRAWL_API_KEY;
-  const aiKey = process.env.LOVABLE_API_KEY;
+): Promise<ExecutionResult<{ inserted: number; classified: number }>> {
+  try { if ((await readAgentPolicy(supabase, userId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
+  const firecrawlKey = process.env['FIRECRAWL_API_KEY'];
+  const aiKey = process.env['LOVABLE_API_KEY'];
   if (!firecrawlKey || !aiKey) {
-    throw new Error("Social CEO requires FIRECRAWL_API_KEY and LOVABLE_API_KEY");
+    return executionFailure("MISSING_CONFIG", "Live search or AI is not configured. Ask the app owner to reconnect search and AI services.");
   }
 
-  const [{ data: keywords }, { data: business }] = await Promise.all([
+  const [{ data: keywords, error: keywordsError }, { data: business, error: businessError }] = await Promise.all([
     supabase.from("monitor_keywords").select("keyword,kind").eq("user_id", userId),
     supabase.from("businesses").select("*").eq("user_id", userId).maybeSingle(),
   ]);
 
-  if (!keywords || keywords.length === 0) {
-    return { inserted: 0, classified: 0 };
-  }
+  if (keywordsError || businessError) return executionFailure("DATA_FAILED", "Listening settings could not be read. Please retry.");
+  if (!business?.name?.trim() || !business.sector?.trim()) return executionFailure("MISSING_CONFIG", "Add your business name and sector in Settings before running Nova.");
+  if (!keywords || keywords.length === 0) return executionFailure("MISSING_CONFIG", "Add at least one listening keyword in Settings before running Nova.");
 
   const firecrawl = new Firecrawl({ apiKey: firecrawlKey });
   const raw: RawMention[] = [];
-  for (const k of keywords) {
-    raw.push(...(await sweepKeyword(firecrawl, k.keyword)));
-  }
+  try {
+    for (const k of keywords) raw.push(...(await sweepKeyword(firecrawl, k.keyword)));
+  } catch (error) { return providerFailure(error, "SEARCH_FAILED"); }
 
   // Drop URLs we already stored
   const urls = Array.from(new Set(raw.map((r) => r.external_url)));
-  const { data: existing } = await supabase
+  if (!urls.length) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 } };
+  const { data: existing, error: existingError } = await supabase
     .from("mentions")
     .select("external_url")
     .eq("user_id", userId)
     .in("external_url", urls);
+  if (existingError) return executionFailure("DATA_FAILED", "Existing mentions could not be checked. Please retry.");
   const seen = new Set((existing ?? []).map((x) => x.external_url));
 
   const dedup = raw.filter((r, i, arr) => {
@@ -140,7 +146,7 @@ export async function runSocialSweepForUser(
     return arr.findIndex((x) => x.external_url === r.external_url) === i;
   });
 
-  if (dedup.length === 0) return { inserted: 0, classified: 0 };
+  if (dedup.length === 0) return { success: true, status: "no_results", data: { inserted: 0, classified: 0 } };
 
   // Classify + draft reply in one AI pass
   const gateway = createLovableAiGatewayProvider(aiKey);
@@ -164,7 +170,7 @@ snippet: ${m.snippet}`,
   try {
     const { output } = await generateText({
       model: gateway("google/gemini-2.5-flash"),
-      system: `You are Iris, the Social CEO. For each mention, classify sentiment/intent/urgency, score how valuable it is for the founder (0-100 combining relevance × intent × urgency), write a one-line summary, and draft a suggested public reply in the founder's voice. Replies must be short (max 60 words), warm, on-brand, and never sound like a bot.
+      system: `You are Nova, the Head of Social Intelligence. For each mention, classify sentiment/intent/urgency, score how valuable it is for the founder (0-100 combining relevance × intent × urgency), write a one-line summary, and draft a suggested public reply in the founder's voice. Replies must be short (max 60 words), warm, on-brand, and never sound like a bot.
 
 ${businessCtx}`,
       prompt: `Classify the mentions below. Return an item for each with matching external_url.
@@ -173,13 +179,17 @@ ${batchInput}`,
       output: Output.object({ schema: ClassificationSchema }),
     });
     classified = output.items;
+    const classifiedUrls = new Set(classified.map(c => c.external_url));
+    if (dedup.slice(0, 30).some(m => !classifiedUrls.has(m.external_url))) return executionFailure("AI_FAILED", "AI analysis was incomplete. No new mentions were saved. Please retry.");
   } catch (err) {
-    console.error("[social] classification failed", err);
+    return providerFailure(err, "AI_FAILED");
   }
 
   const byUrl = new Map(classified.map((c) => [c.external_url, c]));
 
-  const rows = dedup.map((m) => {
+  try { if ((await readAgentPolicy(supabase, userId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new mentions were saved."); }
+  const rows = dedup.slice(0, 30).map((m) => {
     const c = byUrl.get(m.external_url);
     return {
       user_id: userId,
@@ -200,16 +210,16 @@ ${batchInput}`,
   });
 
   const { error } = await supabase.from("mentions").insert(rows);
-  if (error) throw error;
+  if (error) return executionFailure("DATA_FAILED", "Mentions could not be saved. Please retry.");
 
   await supabase.from("agent_logs").insert({
     user_id: userId,
-    agent: "Iris",
+    agent: "Nova",
     action: "social_sweep",
     detail: `Swept ${keywords.length} keywords, ingested ${rows.length} new mentions (${classified.length} classified).`,
   });
 
-  return { inserted: rows.length, classified: classified.length };
+  return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length } };
 }
 
 export async function regenerateReplyForMention(
@@ -217,11 +227,13 @@ export async function regenerateReplyForMention(
   userId: string,
   mentionId: string,
   tone: string,
-): Promise<{ suggested_reply: string }> {
-  const aiKey = process.env.LOVABLE_API_KEY;
-  if (!aiKey) throw new Error("LOVABLE_API_KEY is not configured");
+): Promise<ExecutionResult<{ suggested_reply: string }>> {
+  try { if ((await readAgentPolicy(supabase, userId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
+  const aiKey = process.env['LOVABLE_API_KEY'];
+  if (!aiKey) return executionFailure("MISSING_CONFIG", "AI is not configured. Ask the app owner to reconnect AI services.");
 
-  const [{ data: mention }, { data: business }] = await Promise.all([
+  const [{ data: mention, error: mentionError }, { data: business, error: businessError }] = await Promise.all([
     supabase
       .from("mentions")
       .select("*")
@@ -231,12 +243,14 @@ export async function regenerateReplyForMention(
     supabase.from("businesses").select("*").eq("user_id", userId).maybeSingle(),
   ]);
 
-  if (!mention) throw new Error("Mention not found");
+  if (mentionError || businessError || !mention) return executionFailure("DATA_FAILED", "The mention or business settings could not be read. Please retry.");
+  if (!business?.name?.trim() || !business.sector?.trim()) return executionFailure("MISSING_CONFIG", "Add your business name and sector in Settings before generating replies.");
 
   const gateway = createLovableAiGatewayProvider(aiKey);
-  const { text } = await generateText({
+  let text: string;
+  try { ({ text } = await generateText({
     model: gateway("google/gemini-2.5-flash"),
-    system: `You are Iris, the Social CEO. Draft ONE reply the founder can post. Max 60 words. Tone: ${tone}. Never sound like AI. No hashtags unless the platform expects them.
+    system: `You are Nova, the Head of Social Intelligence. Draft ONE reply the founder can post. Max 60 words. Tone: ${tone}. Never sound like AI. No hashtags unless the platform expects them.
 
 Business: ${business?.name ?? "our company"} — ${business?.sector ?? ""}
 Voice: ${business?.voice_notes ?? "professional and warm"}`,
@@ -246,14 +260,17 @@ Original post: ${mention.snippet}
 Author: ${mention.author ?? "unknown"}
 
 Write the reply.`,
-  });
+  })); } catch (error) { return providerFailure(error, "AI_FAILED"); }
 
+  try { if ((await readAgentPolicy(supabase, userId)).paused.has("social")) return { success: true, status: "paused", data: null }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No reply was saved."); }
   const reply = text.trim();
-  await supabase
+  const { error: saveError } = await supabase
     .from("mentions")
     .update({ suggested_reply: reply })
     .eq("id", mentionId)
     .eq("user_id", userId);
 
-  return { suggested_reply: reply };
+  if (saveError) return executionFailure("DATA_FAILED", "The reply could not be saved. Please retry.");
+  return { success: true, status: "success", data: { suggested_reply: reply } };
 }
