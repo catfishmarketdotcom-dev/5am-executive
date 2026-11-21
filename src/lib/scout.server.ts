@@ -5,6 +5,9 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { normalizeSourceUrl } from "./reliability";
+import { saveOpportunities } from "./reliability.server";
+import { controlledExecution } from "./execution-control.server";
 
 export type ScoutFinding = {
   title: string;
@@ -90,9 +93,11 @@ export async function runScout(
           []);
       for (const r of web) {
         if (!r.url || !r.title) continue;
+        const normalized = normalizeSourceUrl(r.url);
+        if (!normalized) continue;
         findings.push({
           title: r.title,
-          url: r.url,
+          url: normalized,
           snippet: r.description ?? "",
         });
       }
@@ -139,17 +144,46 @@ ${findingsText}`,
       output: Output.object({ schema: OpportunitySchema }),
     });
     const allowedUrls = new Set(unique.map(f => f.url));
-    const opportunities = output.opportunities.filter(o => allowedUrls.has(o.source_url));
+    const opportunities = output.opportunities.flatMap(o => {
+      const url = normalizeSourceUrl(o.source_url);
+      return url && allowedUrls.has(url) ? [{ ...o, source_url: url }] : [];
+    });
     return { success: true, status: opportunities.length ? "success" : "no_results", data: { findings: unique, opportunities } };
   } catch (err) {
     return providerFailure(err, "AI_FAILED");
   }
 }
 
+/** Shared by standalone Scout and the brief; neither path can bypass reservation. */
+export async function runScoutWithControl(
+  supabase: SupabaseClient,
+  userId: string,
+  business: { id: string; name?: string | null; sector?: string | null; goals?: string[] | null; channels?: string[] | null; constraints?: string | null },
+  reuseDuringCooldown = false,
+): ReturnType<typeof runScout> {
+  try { if ((await readAgentPolicy(supabase, userId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
+  catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No work was started."); }
+  if (!business.name?.trim() || !business.sector?.trim() || !process.env['FIRECRAWL_API_KEY'] || !process.env['LOVABLE_API_KEY']) return runScout(business);
+  const result = await controlledExecution(supabase, userId, business.id, "scout", () => runScout(business));
+  if (reuseDuringCooldown && !result.success && result.error.code === "RATE_LIMITED" && result.error.retryAfterSeconds) {
+    const { data, error } = await supabase.from("opportunities").select("title,summary,score,source_url,payload")
+      .eq("user_id", userId).eq("business_id", business.id).eq("source_agent", "scout").eq("identity_active", true)
+      .gte("last_seen_at", new Date(Date.now() - 7 * 86400000).toISOString()).order("score", { ascending: false }).limit(8);
+    if (error) return executionFailure("DATA_FAILED", "Saved Scout signals could not be read.");
+    const opportunities: ScoutOpportunity[] = (data ?? []).flatMap(o => {
+      const url = o.source_url ? normalizeSourceUrl(o.source_url) : null;
+      if (!url) return [];
+      return [{ title: o.title, summary: o.summary ?? "", score: Number(o.score), source_url: url, category: "market_signal" as const }];
+    });
+    return { success: true, status: opportunities.length ? "success" : "no_results", data: { findings: [], opportunities } };
+  }
+  return result;
+}
+
 export async function runScoutForUser(
   supabase: SupabaseClient,
   userId: string,
-): Promise<ExecutionResult<{ inserted: number }>> {
+): Promise<ExecutionResult<{ inserted: number; updated?: number }>> {
   let policy;
   try { policy = await readAgentPolicy(supabase, userId); }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. Please retry."); }
@@ -158,34 +192,29 @@ export async function runScoutForUser(
     .from("businesses")
     .select("*")
     .eq("user_id", userId)
+    .order("created_at", { ascending: false }).order("id").limit(1)
     .maybeSingle();
 
   if (businessError) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
-  const result = await runScout(business);
+  if (!business?.id) return executionFailure("MISSING_CONFIG", "Add your business name and sector in Settings before running Scout.");
+  const result = await runScoutWithControl(supabase, userId, business);
   if (!result.success || result.status === "paused") return result;
   const { opportunities } = result.data;
-  if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 } };
+  if (opportunities.length === 0) return { success: true, status: "no_results", data: { inserted: 0 }, ...(result.execution ? { execution: result.execution } : {}) };
   try { if ((await readAgentPolicy(supabase, userId)).paused.has("scout")) return { success: true, status: "paused", data: null }; }
   catch { return executionFailure("DATA_FAILED", "Agent settings could not be read. No new results were saved."); }
 
-  const rows = opportunities.map((o) => ({
-    user_id: userId,
-    title: o.title,
-    summary: `${o.summary}\n\nSource: ${o.source_url}`,
-    source_agent: "Scout",
-    score: o.score,
-    status: "new",
-  }));
-
-  const { error } = await supabase.from("opportunities").insert(rows);
-  if (error) return executionFailure("DATA_FAILED", "Opportunities could not be saved. Please retry.");
+  if (!business?.id) return executionFailure("DATA_FAILED", "Business settings could not be read. Please retry.");
+  let saved;
+  try { saved = await saveOpportunities(supabase, userId, business.id, opportunities.map(o => ({ ...o, source_agent: "scout" }))); }
+  catch { return executionFailure("DATA_FAILED", "Opportunities could not be saved. Please retry."); }
 
   await supabase.from("agent_logs").insert({
     user_id: userId,
     agent: "Rhea",
     action: "scout_swept",
-    detail: `Surfaced ${opportunities.length} qualified opportunities from live web signals.`,
+    detail: `Saved ${saved.inserted} new findings and refreshed ${saved.updated} existing findings from live web signals.`,
   });
 
-  return { success: true, status: "success", data: { inserted: opportunities.length } };
+  return { success: true, status: "success", data: saved, ...(result.execution ? { execution: result.execution } : {}) };
 }

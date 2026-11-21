@@ -12,6 +12,7 @@ import {
   Sunrise,
 } from "lucide-react";
 import { agents } from "@/lib/agents";
+import { isOpenTask } from "@/lib/reliability";
 import {
   profileQuery,
   businessQuery,
@@ -53,7 +54,8 @@ function Dashboard() {
   const todaysThree = Array.isArray(brief?.todays_three)
     ? (brief?.todays_three as { title: string; detail?: string }[])
     : [];
-  const openTasks = tasks.filter((t) => t.status !== "done").slice(0, 5);
+  const allOpenTasks = tasks.filter(t => isOpenTask(t.status));
+  const openTasks = allOpenTasks.slice(0, 5);
 
   return (
     <div className="mx-auto max-w-7xl space-y-10">
@@ -82,7 +84,7 @@ function Dashboard() {
 
       <section className="grid gap-px overflow-hidden rounded-sm border border-border bg-border md:grid-cols-2 lg:grid-cols-4">
         <Stat label="New Opportunities" value={`${opportunities.length}`} hint="Scout overnight" />
-        <Stat label="Open Tasks" value={`${openTasks.length}`} hint="from your team" />
+        <Stat label="Open Tasks" value={`${allOpenTasks.length}`} hint="from your team" />
         <Stat
           label="Top Opportunity"
           value={brief?.top_opportunity ? "1" : "—"}

@@ -29,10 +29,15 @@ beforeEach(() => {
 });
 afterEach(() => { savedEnv.forEach(([name, value]) => { if (value === undefined) delete process.env[name]; else process.env[name] = value; }); });
 
-function fakeClient(settings = [], business = { name: "Test business", sector: "SaaS" }) {
+function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000000000001", name: "Test business", sector: "SaaS" }) {
   const writes = [];
   const reads = [];
-  const client = { from(table) {
+  const client = { rpc(name, payload) {
+    writes.push({ table: name, method: "rpc", payload });
+    const data = name === "p1_claim_brief" ? { status: "claimed", token: "00000000-0000-4000-8000-000000000002" }
+      : name === "p1_commit_brief" ? "00000000-0000-4000-8000-000000000003" : null;
+    return Promise.resolve({ data, error: null });
+  }, from(table) {
     reads.push(table);
     const data = table === "agent_settings" ? settings : table === "businesses" ? business
       : table === "profiles" ? { onboarded_at: "2026-11-21", full_name: "Test" }
@@ -122,7 +127,8 @@ describe("Phase 0 security rules", () => {
     await generateBriefForUser(client, "user-test");
     expect(reads.includes("mentions")).toBe(false); expect(searches).toBe(0);
     expect(writes.filter(w => w.table === "opportunities" && w.method === "insert")).toHaveLength(0);
-    const tasks = writes.find(w => w.table === "tasks" && w.method === "insert");
-    expect(tasks?.payload).toHaveLength(1); expect(tasks?.payload[0]?.agent).toBe("ceo");
+    const commit = writes.find(w => w.table === "p1_commit_brief" && w.method === "rpc");
+    expect(commit?.payload.p_output.opportunities).toHaveLength(0);
+    expect(commit?.payload.p_output.tasks).toHaveLength(1); expect(commit?.payload.p_output.tasks[0]?.agent).toBe("ceo");
   });
 });

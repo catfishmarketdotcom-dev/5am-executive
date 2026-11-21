@@ -14,6 +14,112 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_execution_attempts: {
+        Row: {
+          actor_id: string | null
+          agent_key: string
+          attempted_at: string
+          business_id: string
+          execution_token: string | null
+          id: string
+          outcome: string
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          agent_key: string
+          attempted_at?: string
+          business_id: string
+          execution_token?: string | null
+          id?: string
+          outcome: string
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          agent_key?: string
+          attempted_at?: string
+          business_id?: string
+          execution_token?: string | null
+          id?: string
+          outcome?: string
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_execution_attempts_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_execution_limits: {
+        Row: {
+          agent_key: string
+          business_id: string
+          execution_token: string | null
+          id: string
+          last_started_at: string | null
+          next_allowed_at: string | null
+          organization_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          agent_key: string
+          business_id: string
+          execution_token?: string | null
+          id?: string
+          last_started_at?: string | null
+          next_allowed_at?: string | null
+          organization_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          agent_key?: string
+          business_id?: string
+          execution_token?: string | null
+          id?: string
+          last_started_at?: string | null
+          next_allowed_at?: string | null
+          organization_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_execution_limits_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_execution_policies: {
+        Row: {
+          agent_key: string
+          cooldown_seconds: number
+          updated_at: string
+        }
+        Insert: {
+          agent_key: string
+          cooldown_seconds?: number
+          updated_at?: string
+        }
+        Update: {
+          agent_key?: string
+          cooldown_seconds?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       agent_logs: {
         Row: {
           action: string
@@ -82,11 +188,51 @@ export type Database = {
         }
         Relationships: []
       }
+      brief_execution_claims: {
+        Row: {
+          business_date: string
+          business_id: string
+          lease_until: string | null
+          state: string
+          token: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          business_date: string
+          business_id: string
+          lease_until?: string | null
+          state?: string
+          token?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          business_date?: string
+          business_id?: string
+          lease_until?: string | null
+          state?: string
+          token?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brief_execution_claims_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       briefs: {
         Row: {
           biggest_risk: string | null
           brief_date: string
+          business_id: string | null
           created_at: string
+          generation_revision: number
           id: string
           revenue_snapshot: Json
           status: string
@@ -99,7 +245,9 @@ export type Database = {
         Insert: {
           biggest_risk?: string | null
           brief_date?: string
+          business_id?: string | null
           created_at?: string
+          generation_revision?: number
           id?: string
           revenue_snapshot?: Json
           status?: string
@@ -112,7 +260,9 @@ export type Database = {
         Update: {
           biggest_risk?: string | null
           brief_date?: string
+          business_id?: string | null
           created_at?: string
+          generation_revision?: number
           id?: string
           revenue_snapshot?: Json
           status?: string
@@ -122,7 +272,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "briefs_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       businesses: {
         Row: {
@@ -256,11 +414,18 @@ export type Database = {
       opportunities: {
         Row: {
           brief_id: string | null
+          business_id: string | null
+          content_edited: boolean
           created_at: string
+          discovered_at: string
           id: string
+          identity_active: boolean
+          last_seen_at: string
           payload: Json
           score: number
           source_agent: string
+          source_key: string | null
+          source_url: string | null
           status: string
           summary: string | null
           title: string
@@ -269,11 +434,18 @@ export type Database = {
         }
         Insert: {
           brief_id?: string | null
+          business_id?: string | null
+          content_edited?: boolean
           created_at?: string
+          discovered_at?: string
           id?: string
+          identity_active?: boolean
+          last_seen_at?: string
           payload?: Json
           score?: number
           source_agent: string
+          source_key?: string | null
+          source_url?: string | null
           status?: string
           summary?: string | null
           title: string
@@ -282,11 +454,18 @@ export type Database = {
         }
         Update: {
           brief_id?: string | null
+          business_id?: string | null
+          content_edited?: boolean
           created_at?: string
+          discovered_at?: string
           id?: string
+          identity_active?: boolean
+          last_seen_at?: string
           payload?: Json
           score?: number
           source_agent?: string
+          source_key?: string | null
+          source_url?: string | null
           status?: string
           summary?: string | null
           title?: string
@@ -299,6 +478,13 @@ export type Database = {
             columns: ["brief_id"]
             isOneToOne: false
             referencedRelation: "briefs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "opportunities_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
             referencedColumns: ["id"]
           },
         ]
@@ -343,7 +529,10 @@ export type Database = {
           created_at: string
           detail: string | null
           due_date: string | null
+          generated_key: string | null
+          generation_revision: number | null
           id: string
+          manually_modified: boolean
           priority: number
           status: string
           title: string
@@ -356,7 +545,10 @@ export type Database = {
           created_at?: string
           detail?: string | null
           due_date?: string | null
+          generated_key?: string | null
+          generation_revision?: number | null
           id?: string
+          manually_modified?: boolean
           priority?: number
           status?: string
           title: string
@@ -369,7 +561,10 @@ export type Database = {
           created_at?: string
           detail?: string | null
           due_date?: string | null
+          generated_key?: string | null
+          generation_revision?: number | null
           id?: string
+          manually_modified?: boolean
           priority?: number
           status?: string
           title?: string
@@ -418,6 +613,77 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      p1_admin_execution: {
+        Args: {
+          p_agent: string
+          p_business: string
+          p_reason: string
+          p_reset: boolean
+          p_seconds: number
+        }
+        Returns: undefined
+      }
+      p1_agent_enabled: {
+        Args: { p_agent: string; p_user: string }
+        Returns: boolean
+      }
+      p1_agent_role: { Args: { value: string }; Returns: string }
+      p1_assert_owner: {
+        Args: { p_business: string; p_user: string }
+        Returns: undefined
+      }
+      p1_canonical_url: { Args: { value: string }; Returns: string }
+      p1_claim_brief: {
+        Args: {
+          p_business: string
+          p_date: string
+          p_regenerate?: boolean
+          p_user: string
+        }
+        Returns: Json
+      }
+      p1_commit_brief: {
+        Args: {
+          p_business: string
+          p_date: string
+          p_output: Json
+          p_token: string
+          p_user: string
+        }
+        Returns: string
+      }
+      p1_finish_agent: {
+        Args: {
+          p_agent: string
+          p_business: string
+          p_outcome: string
+          p_token: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      p1_release_brief: {
+        Args: {
+          p_business: string
+          p_date: string
+          p_token: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      p1_reserve_agent: {
+        Args: { p_agent: string; p_business: string; p_user: string }
+        Returns: Json
+      }
+      p1_save_opportunities: {
+        Args: {
+          p_brief?: string
+          p_business: string
+          p_items: Json
+          p_user: string
+        }
+        Returns: Json
       }
     }
     Enums: {

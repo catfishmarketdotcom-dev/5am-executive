@@ -5,13 +5,14 @@ import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { Compass, Loader2, Radar } from "lucide-react";
 import { toast } from "sonner";
-import { opportunitiesQuery } from "@/lib/queries";
+import { opportunitiesQuery, executionStateQuery } from "@/lib/queries";
+import { ExecutionStatus, useExecutionCooldown } from "@/components/execution-status";
 import { resolveAgent } from "@/lib/agents";
 import { runScout } from "@/lib/scout.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/opportunities")({
   head: () => pageMeta("Opportunities — 5AM CEO", "Review sourced opportunities discovered by Rhea."),
-  loader: ({ context }) => context.queryClient.ensureQueryData(opportunitiesQuery()),
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(opportunitiesQuery()), context.queryClient.ensureQueryData(executionStateQuery())]); },
   component: Opps,
 });
 
@@ -19,13 +20,16 @@ function Opps() {
   const { data: opportunities } = useSuspenseQuery(opportunitiesQuery());
   const qc = useQueryClient();
   const scout = useServerFn(runScout);
+  const cooldown = useExecutionCooldown("scout");
 
   const scoutMutation = useMutation({
     mutationFn: () => scout(),
     onSuccess: async (res) => {
       if (!res.success) { toast.error(res.error.message); return; }
       if (res.status === "paused") { toast.message("Rhea is paused. Enable Scout in Settings to run a sweep."); return; }
-      if (res.data.inserted === 0) {
+      if (res.data.updated) {
+        toast.success(`Rhea saved ${res.data.inserted} new findings and refreshed ${res.data.updated} existing findings.`);
+      } else if (res.data.inserted === 0) {
         toast.message("Rhea swept the web — nothing actionable surfaced.");
       } else {
         toast.success(`Rhea surfaced ${res.data.inserted} new opportunities.`);
@@ -35,6 +39,7 @@ function Opps() {
     onError: (e: unknown) => {
       toast.error(e instanceof Error ? e.message : "Scout failed");
     },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["execution_state"] }); },
   });
 
   return (
@@ -51,7 +56,7 @@ function Opps() {
         </div>
         <Button variant="ghost"
           onClick={() => scoutMutation.mutate()}
-          disabled={scoutMutation.isPending}
+          disabled={scoutMutation.isPending || cooldown.remaining > 0}
           className="inline-flex items-center gap-2 rounded-sm border border-border bg-surface px-4 py-2 text-xs font-medium uppercase tracking-wider transition hover:border-gold hover:text-gold disabled:opacity-50"
         >
           {scoutMutation.isPending ? (
@@ -59,15 +64,16 @@ function Opps() {
           ) : (
             <Radar className="h-3.5 w-3.5" />
           )}
-          Run Scout
+          {scoutMutation.isPending ? "Running…" : cooldown.remaining ? `Scout · ${cooldown.countdown}` : "Run Scout"}
         </Button>
       </header>
+      <ExecutionStatus agent="scout" running={scoutMutation.isPending} />
 
       {scoutMutation.data && !scoutMutation.data.success && <p role="alert" className="text-sm text-destructive">{scoutMutation.data.error.message}</p>}
       {opportunities.length === 0 ? (
-        <EmptyState onScout={() => scoutMutation.mutate()} loading={scoutMutation.isPending} />
+        <EmptyState onScout={() => scoutMutation.mutate()} loading={scoutMutation.isPending || cooldown.remaining > 0} />
       ) : (
-        <div className="overflow-hidden rounded-sm border border-border bg-surface">
+        <div className="overflow-x-auto rounded-sm border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="border-b border-border/60 bg-surface-elevated text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
@@ -81,7 +87,7 @@ function Opps() {
               {opportunities.map((o) => {
                 const agent = resolveAgent(o.source_agent);
                 const urlMatch = o.summary?.match(/https?:\/\/\S+/);
-                const sourceUrl = urlMatch?.[0];
+                const sourceUrl = o.source_url ?? urlMatch?.[0];
                 const cleanSummary = o.summary?.replace(/\n*Source:\s*https?:\/\/\S+/, "");
                 return (
                   <tr key={o.id} className="transition hover:bg-surface-elevated">
@@ -92,6 +98,7 @@ function Opps() {
                           {cleanSummary}
                         </p>
                       )}
+                      <p className="mt-1 text-xs text-muted-foreground">Discovered {new Date(o.discovered_at).toLocaleDateString()} · Last seen {new Date(o.last_seen_at).toLocaleDateString()}</p>
                       {sourceUrl && (
                         <a
                           href={sourceUrl}

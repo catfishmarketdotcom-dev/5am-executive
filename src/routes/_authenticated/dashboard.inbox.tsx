@@ -16,7 +16,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { mentionsQuery } from "@/lib/queries";
+import { mentionsQuery, executionStateQuery } from "@/lib/queries";
+import { ExecutionStatus, useExecutionCooldown } from "@/components/execution-status";
 import { runSocialSweep, regenerateReply } from "@/lib/social.functions";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -38,7 +39,7 @@ type TabKey = (typeof TABS)[number]["key"];
 
 export const Route = createFileRoute("/_authenticated/dashboard/inbox")({
   head: () => pageMeta("Social Inbox — 5AM CEO", "Nova’s real social mentions, sentiment, and reply drafts."),
-  loader: ({ context }) => context.queryClient.ensureQueryData(mentionsQuery()),
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(mentionsQuery()), context.queryClient.ensureQueryData(executionStateQuery())]); },
   component: InboxPage,
 });
 
@@ -49,6 +50,7 @@ function InboxPage() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const sweepFn = useServerFn(runSocialSweep);
+  const cooldown = useExecutionCooldown("social");
   const sweep = useMutation({
     mutationFn: () => sweepFn(),
     onSuccess: (r) => {
@@ -61,6 +63,7 @@ function InboxPage() {
       qc.invalidateQueries({ queryKey: ["agent_logs"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Sweep failed"),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["execution_state"] }); },
   });
 
   const filtered = useMemo(() => {
@@ -109,7 +112,7 @@ function InboxPage() {
         <Button variant="ghost"
           type="button"
           onClick={() => sweep.mutate()}
-          disabled={sweep.isPending}
+          disabled={sweep.isPending || cooldown.remaining > 0}
           className="inline-flex items-center gap-2 rounded-sm bg-gold px-5 py-2.5 text-sm font-medium text-gold-foreground transition hover:opacity-90 disabled:opacity-50"
         >
           {sweep.isPending ? (
@@ -117,9 +120,10 @@ function InboxPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          {sweep.isPending ? "Sweeping…" : "Run sweep"}
+          {sweep.isPending ? "Sweeping…" : cooldown.remaining ? `Sweep · ${cooldown.countdown}` : "Run sweep"}
         </Button>
       </header>
+      <ExecutionStatus agent="social" running={sweep.isPending} />
 
       <div className="flex flex-wrap gap-2">
         {TABS.map((t) => {
@@ -166,7 +170,7 @@ function InboxPage() {
 
       {sweep.data && !sweep.data.success && <p role="alert" className="text-sm text-destructive">{sweep.data.error.message}</p>}
       {filtered.length === 0 ? (
-        <EmptyState onSweep={() => sweep.mutate()} pending={sweep.isPending} />
+        <EmptyState onSweep={() => sweep.mutate()} pending={sweep.isPending || cooldown.remaining > 0} />
       ) : (
         <ul className="space-y-2">
           {filtered.map((m) => (

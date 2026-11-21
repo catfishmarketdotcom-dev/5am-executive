@@ -8,6 +8,9 @@ import { resolveAgent, agents } from "@/lib/agents";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { taskStatuses, taskStatusSchema, taskStatusLabels } from "@/lib/reliability";
 
 export const Route = createFileRoute("/_authenticated/dashboard/tasks")({
   head: () => pageMeta("Tasks — 5AM CEO", "Manage executive assignments, priorities, and deadlines."),
@@ -21,10 +24,14 @@ function Tasks() {
   const { data: tasks } = useSuspenseQuery(tasksQuery());
   const qc = useQueryClient();
   const [editing, setEditing] = useState<TaskRow | "new" | null>(null);
+  const [updating, setUpdating] = useState<string | null>(null);
 
-  async function toggle(id: string, current: string) {
-    const next = current === "done" ? "pending" : "done";
-    const { error } = await supabase.from("tasks").update({ status: next }).eq("id", id);
+  async function setStatus(id: string, value: string) {
+    const parsed = taskStatusSchema.safeParse(value);
+    if (!parsed.success) return toast.error("Unsupported task status");
+    setUpdating(id);
+    const { error } = await supabase.from("tasks").update({ status: parsed.data }).eq("id", id);
+    setUpdating(null);
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["tasks"] });
   }
@@ -44,12 +51,12 @@ function Tasks() {
           <p className="text-xs uppercase tracking-[0.2em] text-gold">Decisions only you can make</p>
           <h1 className="mt-2 font-display text-4xl tracking-tight md:text-5xl">Tasks</h1>
         </div>
-        <button
+        <Button variant="outline"
           onClick={() => setEditing("new")}
           className="inline-flex items-center gap-2 rounded-sm border border-gold/60 bg-gold/10 px-4 py-2 text-sm font-medium text-gold transition hover:bg-gold/20"
         >
           <Plus className="h-4 w-4" /> New task
-        </button>
+        </Button>
       </header>
 
       {tasks.length === 0 ? (
@@ -74,10 +81,11 @@ function Tasks() {
             return (
               <li
                 key={t.id}
-                className="flex items-center gap-4 rounded-sm border border-border bg-surface px-5 py-4 transition hover:bg-surface-elevated"
+                className="flex flex-wrap items-center gap-4 rounded-sm border border-border bg-surface px-5 py-4 transition hover:bg-surface-elevated"
               >
-                <button
-                  onClick={() => toggle(t.id, t.status)}
+                <Button variant="ghost" size="icon"
+                  disabled={updating === t.id}
+                  onClick={() => setStatus(t.id, done ? "pending" : "done")}
                   aria-label={done ? "Mark pending" : "Mark done"}
                   className={
                     "grid h-5 w-5 place-items-center rounded-sm border " +
@@ -85,8 +93,8 @@ function Tasks() {
                   }
                 >
                   {done && <CheckCircle2 className="h-3.5 w-3.5" />}
-                </button>
-                <div className="min-w-0 flex-1">
+                </Button>
+                <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] md:basis-0">
                   <p className={"font-medium " + (done ? "text-muted-foreground line-through" : "")}>
                     {t.title}
                   </p>
@@ -98,20 +106,24 @@ function Tasks() {
                     <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{t.detail}</p>
                   )}
                 </div>
-                <button
+                <Select value={t.status} disabled={updating === t.id} onValueChange={value => setStatus(t.id, value)}>
+                  <SelectTrigger aria-label={`Status for ${t.title}`} className="w-36"><SelectValue /></SelectTrigger>
+                  <SelectContent>{taskStatuses.map(status => <SelectItem key={status} value={status}>{taskStatusLabels[status]}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button variant="outline" size="icon"
                   onClick={() => setEditing(t)}
                   className="rounded-sm border border-border p-2 text-muted-foreground transition hover:border-gold hover:text-gold"
                   aria-label="Edit task"
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                </button>
-                <button
+                </Button>
+                <Button variant="outline" size="icon"
                   onClick={() => remove(t.id)}
                   className="rounded-sm border border-border p-2 text-muted-foreground transition hover:border-[var(--destructive)] hover:text-[var(--destructive)]"
                   aria-label="Delete task"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </li>
             );
           })}
@@ -159,6 +171,8 @@ function TaskEditor({
 
   async function save() {
     if (!title.trim()) return toast.error("Title required");
+    const parsedStatus = taskStatusSchema.safeParse(status);
+    if (!parsedStatus.success) return toast.error("Unsupported task status");
     setSaving(true);
     try {
       const { data: u } = await supabase.auth.getUser();
@@ -169,7 +183,7 @@ function TaskEditor({
         detail: detail || null,
         agent,
         priority,
-        status,
+        status: parsedStatus.data,
         due_date: dueDate || null,
       };
       const { error } = task
@@ -254,33 +268,31 @@ function TaskEditor({
             />
           </Field>
           <Field label="Status">
-            <select
+            <Select
               value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold/60"
+              onValueChange={setStatus}
             >
-              <option value="pending">Pending</option>
-              <option value="in_progress">In progress</option>
-              <option value="done">Done</option>
-            </select>
+              <SelectTrigger aria-label="Task status"><SelectValue /></SelectTrigger>
+              <SelectContent>{taskStatuses.map(value => <SelectItem key={value} value={value}>{taskStatusLabels[value]}</SelectItem>)}</SelectContent>
+            </Select>
           </Field>
         </div>
 
         <div className="flex justify-end gap-3 pt-2">
-          <button
+          <Button variant="outline"
             onClick={onClose}
             className="rounded-sm border border-border px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={save}
             disabled={saving}
             className="inline-flex items-center gap-2 rounded-sm bg-gold px-4 py-2 text-sm font-medium text-gold-foreground transition hover:opacity-90 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             Save task
-          </button>
+          </Button>
         </div>
       </div>
     </div>

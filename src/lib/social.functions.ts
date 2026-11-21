@@ -6,7 +6,8 @@ export const runSocialSweep = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { runSocialSweepForUser } = await import("@/lib/social.server");
-    return runSocialSweepForUser(context.supabase, context.userId);
+    const { executionHttpResponse } = await import("@/lib/execution-control.server");
+    return executionHttpResponse(await runSocialSweepForUser(context.supabase, context.userId));
   });
 
 export const regenerateReply = createServerFn({ method: "POST" })

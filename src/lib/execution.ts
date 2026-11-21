@@ -1,10 +1,11 @@
 import { resolveAgent, type AgentRole } from "./agents";
 
 export type ExecutionCode = "MISSING_CONFIG" | "SEARCH_FAILED" | "AI_FAILED" | "RATE_LIMITED" | "DATA_FAILED";
+export type ExecutionTiming = { nextAllowedAt: string; lastStartedAt: string; serverNow: string };
 export type ExecutionResult<T> =
-  | { success: true; status: "success" | "no_results"; data: T }
+  | { success: true; status: "success" | "no_results"; data: T; execution?: ExecutionTiming }
   | { success: true; status: "paused"; data: null }
-  | { success: false; error: { code: ExecutionCode; message: string } };
+  | { success: false; error: { code: ExecutionCode; message: string; retryAfterSeconds?: number; nextAllowedAt?: string; lastStartedAt?: string; serverNow?: string } };
 
 export function executionFailure(code: ExecutionCode, message: string): ExecutionResult<never> {
   return { success: false, error: { code, message } };

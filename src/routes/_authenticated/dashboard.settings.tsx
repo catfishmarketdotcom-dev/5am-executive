@@ -1,4 +1,6 @@
 import { pageMeta } from "@/lib/page-meta";
+import { ExecutionAdmin } from "@/components/execution-admin";
+import { businessClock } from "@/lib/reliability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -9,6 +11,7 @@ import {
   businessQuery,
   agentSettingsQuery,
   monitorKeywordsQuery,
+  executionStateQuery,
 } from "@/lib/queries";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -22,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/settings")({
       context.queryClient.ensureQueryData(businessQuery()),
       context.queryClient.ensureQueryData(agentSettingsQuery()),
       context.queryClient.ensureQueryData(monitorKeywordsQuery()),
+      context.queryClient.ensureQueryData(executionStateQuery()),
     ]);
   },
   component: Settings,
@@ -77,6 +81,7 @@ function Settings() {
       <ProfileForm profile={profile} />
       <KeywordsForm />
       <AgentsForm />
+      <ExecutionAdmin />
 
       <p className="text-xs text-muted-foreground">
         Want a fresh start?{" "}
@@ -210,6 +215,7 @@ function ProfileForm({ profile }: { profile: any }) {
   async function save() {
     setSaving(true);
     try {
+      businessClock(timezone, new Date());
       const { error } = await supabase
         .from("profiles")
         .update({ full_name: fullName, wake_hour: wakeHour, timezone })
@@ -500,7 +506,7 @@ function KeywordsForm() {
   return (
     <Section
       title="Social listening keywords"
-      subtitle="Iris (Social CEO) sweeps Reddit, X, and the open web for these terms and lands mentions in your inbox."
+      subtitle="Nova (Social CEO) sweeps Reddit, X, and the open web for these terms and lands mentions in your inbox."
     >
       <div className="flex flex-wrap items-center gap-2">
         <input

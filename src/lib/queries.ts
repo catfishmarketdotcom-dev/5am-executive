@@ -1,5 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { getExecutionState } from "./execution-control.functions";
+import { businessClock } from "./reliability";
+
+export const executionStateQuery = () => queryOptions({
+  queryKey: ["execution_state"], queryFn: () => getExecutionState(), staleTime: 0,
+});
 
 export const profileQuery = () =>
   queryOptions({
@@ -28,6 +34,7 @@ export const businessQuery = () =>
         .select("*")
         .eq("user_id", u.user.id)
         .order("created_at", { ascending: false })
+        .order("id")
         .limit(1)
         .maybeSingle();
       if (error) throw error;
@@ -41,10 +48,13 @@ export const latestBriefQuery = () =>
     queryFn: async () => {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) return null;
+      const { data: profile, error: profileError } = await supabase.from("profiles").select("timezone").eq("id", u.user.id).maybeSingle();
+      if (profileError) throw profileError;
       const { data, error } = await supabase
         .from("briefs")
         .select("*")
         .eq("user_id", u.user.id)
+        .lte("brief_date", businessClock(profile?.timezone ?? "UTC", new Date()).date)
         .order("brief_date", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -63,6 +73,7 @@ export const opportunitiesQuery = () =>
         .from("opportunities")
         .select("*")
         .eq("user_id", u.user.id)
+        .eq("identity_active", true)
         .order("score", { ascending: false })
         .limit(50);
       if (error) throw error;

@@ -5,7 +5,9 @@ import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
 import { activeAssignment } from "./execution";
 import { readAgentPolicy } from "./agent-policy.server";
 import { agents } from "./agents";
-import { runScout } from "@/lib/scout.server";
+import { runScoutWithControl } from "@/lib/scout.server";
+import { businessClock, normalizeSourceUrl, type BriefRunResult } from "./reliability";
+import { claimBrief, commitBrief, releaseBrief } from "./reliability.server";
 
 // NOTE: no .min/.max/enum bounds on Output schemas — Gemini rejects or post-hoc
 // fails them. State the limits in the prompt, clamp/normalize in code below.
@@ -24,6 +26,7 @@ const BriefSchema = z.object({
       title: z.string(),
       summary: z.string(),
       source_agent: z.string(),
+      source_url: z.string().nullable().optional(),
       score: z.number(),
     }),
   ),
@@ -48,19 +51,25 @@ const SYSTEM_PROMPT = `You are Avery, Chief Executive. Synthesize only the enabl
 export async function generateBriefForUser(
   supabase: SupabaseClient,
   userId: string,
-): Promise<{ briefId: string }> {
+  options: { regenerate?: boolean; now?: Date } = {},
+): Promise<BriefRunResult> {
+  const capturedNow = options.now ?? new Date();
   const initialPolicy = await readAgentPolicy(supabase, userId);
   if (initialPolicy.paused.has("ceo")) throw new Error("Avery is paused. Enable the CEO agent in Settings to generate a brief.");
-  const apiKey = process.env['LOVABLE_API_KEY'];
-  if (!apiKey) throw new Error("AI is not configured. Ask the app owner to reconnect AI services.");
 
   const [{ data: business, error: businessError }, { data: profile, error: profileError }] = await Promise.all([
-    supabase.from("businesses").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("businesses").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").limit(1).maybeSingle(),
     supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
   ]);
 
   if (businessError || profileError) throw new Error("Business settings could not be read. Please retry.");
   if (!profile?.onboarded_at || !business?.name?.trim() || !business.sector?.trim()) throw new Error("Complete your business name and sector in onboarding or Settings before generating a brief.");
+  const today = businessClock(profile.timezone ?? "UTC", capturedNow).date;
+  const claim = await claimBrief(supabase, userId, business.id, today, options.regenerate ?? false);
+  if (claim.status !== "claimed") return claim;
+  try {
+  const apiKey = process.env['LOVABLE_API_KEY'];
+  if (!apiKey) throw new Error("AI is not configured. Ask the app owner to reconnect AI services.");
   const { settings: agentSettings, paused: enabledIds } = initialPolicy;
   const activeAgents = agents.filter(a => !enabledIds.has(a.id));
 
@@ -86,7 +95,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
   // Rhea sweeps the live web first so Avery synthesizes real signals, not vibes.
   let scoutOpportunities: Array<{ category: string; title: string; score: number; summary: string; source_url: string }> = [];
   if (!enabledIds.has("scout")) {
-    const scoutResult = await runScout(business);
+    const scoutResult = await runScoutWithControl(supabase, userId, business, true);
     if (!scoutResult.success) throw new Error(scoutResult.error.message);
     if (scoutResult.status !== "paused") scoutOpportunities = scoutResult.data.opportunities;
   }
@@ -120,7 +129,7 @@ Voice notes: ${business.voice_notes ?? "none"}`
 
   const gateway = createLovableAiGatewayProvider(apiKey);
 
-  const userPrompt = `Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}.
+  const userPrompt = `The business date is ${today}, in timezone ${profile.timezone ?? "UTC"}.
 
 Founder: ${profile?.full_name ?? "the founder"}
 
@@ -131,6 +140,7 @@ Generate today's morning brief. Rules:
 - Exactly 3 items in "todays_three".
 - Up to 6 items in "opportunities" and in "tasks"; empty arrays are valid when there is no evidence.
 - opportunities[].source_agent MUST be one of: ${activeAgents.map(a => a.id).join(", ")}.
+- opportunities[].source_url must be a supplied source URL for a sourced finding, or null for a proposal without a source. Never invent a URL.
 - tasks[].agent MUST be one of: ${activeAgents.map(a => a.id).join(", ")}.
 - opportunities[].score is an integer 0-100. tasks[].priority is an integer 1-5.`;
 
@@ -163,84 +173,29 @@ Generate today's morning brief. Rules:
   output.todays_three = output.todays_three.slice(0, 3);
   output.opportunities = output.opportunities.slice(0, 6).flatMap(o => {
     const role = activeAssignment(o.source_agent, blocked);
-    return role ? [{ ...o, source_agent: role, score: clamp(o.score, 0, 100) }] : [];
+    const canonical = o.source_url ? normalizeSourceUrl(o.source_url) : null;
+    const allowedSources = new Set(scoutOpportunities.map(s => normalizeSourceUrl(s.source_url)).filter(Boolean));
+    // Unverified URLs are never persisted as evidence. Scout findings below retain their real sources.
+    return role ? [{ ...o, source_url: canonical && allowedSources.has(canonical) ? canonical : null, source_agent: role, score: clamp(o.score, 0, 100) }] : [];
   });
   output.tasks = output.tasks.slice(0, 6).flatMap(t => {
     const role = activeAssignment(t.agent, blocked);
     return role ? [{ ...t, agent: role, priority: clamp(t.priority, 1, 5) }] : [];
   });
 
-  const today = new Date().toISOString().slice(0, 10);
-
-  const briefPayload = {
-    user_id: userId,
-    brief_date: today,
-    status: "ready",
-    summary: output.summary,
-    top_opportunity: output.top_opportunity,
-    biggest_risk: output.biggest_risk,
-    todays_three: output.todays_three,
-    revenue_snapshot: output.revenue_snapshot,
-  };
-
-  const { data: existing } = await supabase
-    .from("briefs")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("brief_date", today)
-    .maybeSingle();
-
-  const { data: brief, error: briefError } = existing
-    ? await supabase
-        .from("briefs")
-        .update(briefPayload)
-        .eq("id", existing.id)
-        .select()
-        .single()
-    : await supabase.from("briefs").insert(briefPayload).select().single();
-
-  if (briefError) throw briefError;
-
-  await supabase.from("opportunities").delete().eq("brief_id", brief.id);
-  await supabase.from("tasks").delete().eq("brief_id", brief.id);
-
-  if (output.opportunities.length) {
-    const { error: opportunityError } = await supabase.from("opportunities").insert(
-      output.opportunities.map((o) => ({
-        user_id: userId,
-        brief_id: brief.id,
-        title: o.title,
-        summary: o.summary,
-        source_agent: o.source_agent,
-        score: o.score,
-        status: "new",
-      })),
-    );
-    if (opportunityError) throw new Error("Brief saved, but opportunities could not be saved. Please retry.");
+  // Persist original Scout findings, not both the finding and an AI paraphrase of it.
+  if (!blocked.has("scout")) {
+    const realScout = scoutOpportunities.slice(0, 6).map(o => ({ ...o, source_agent: "scout", source_url: normalizeSourceUrl(o.source_url) }));
+    output.opportunities = [
+      ...realScout,
+      ...output.opportunities.filter(o => o.source_agent !== "scout"),
+    ].slice(0, 6);
   }
-
-  if (output.tasks.length) {
-    const { error: taskError } = await supabase.from("tasks").insert(
-      output.tasks.map((t) => ({
-        user_id: userId,
-        brief_id: brief.id,
-        title: t.title,
-        detail: t.detail,
-        agent: t.agent,
-        priority: t.priority,
-        status: "pending",
-      })),
-    );
-    if (taskError) throw new Error("Brief saved, but tasks could not be saved. Please retry.");
+  const briefId = await commitBrief(supabase, userId, business.id, today, claim.token, output);
+  return { status: "ready", briefId };
+  } catch (error) {
+    await releaseBrief(supabase, userId, business.id, today, claim.token);
+    if (error instanceof Error && /^(AI is not configured|Avery|Live search|Add your business|The brief could not)/.test(error.message)) throw error;
+    throw new Error("Brief generation failed. No partial brief was saved. Please retry.");
   }
-
-  await supabase.from("agent_logs").insert({
-    user_id: userId,
-    brief_id: brief.id,
-    agent: "Avery",
-    action: "generated_brief",
-    detail: `Synthesized brief with ${output.opportunities.length} opportunities and ${output.tasks.length} tasks.`,
-  });
-
-  return { briefId: brief.id };
 }

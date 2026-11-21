@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 /**
  * Cron endpoint: invoked every 15 min by pg_cron.
  * For each user whose local time is currently in the wake-up hour,
- * generate today's brief (idempotent — re-runs upsert by date).
+ * generate the timezone business-date brief through an atomic execution claim.
  *
  * Authenticated using private bearer credentials (never a publishable key).
  */
@@ -14,11 +14,14 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
         const { authorizeBriefCron } = await import("@/lib/cron-auth.server");
         const rejected = await authorizeBriefCron(request);
         if (rejected) return rejected;
+        const body = await request.text();
+        if (body.trim() && body.trim() !== "{}") return Response.json({ error: "Invalid schedule body" }, { status: 400 });
 
         const { supabaseAdmin } = await import(
           "@/integrations/supabase/client.server"
         );
         const { generateBriefForUser } = await import("@/lib/briefs.server");
+        const { businessClock } = await import("@/lib/reliability");
 
         const { data: profiles, error } = await supabaseAdmin
           .from("profiles")
@@ -35,29 +38,18 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
 
         let triggered = 0;
         let failed = 0;
+        let skipped = 0;
 
         for (const p of profiles ?? []) {
-          const localHour = currentLocalHour(p.timezone ?? "UTC", now);
-          if (localHour === null) continue;
-          // Run window: wake_hour:00 → wake_hour:15
-          if (localHour !== (p.wake_hour ?? 5)) continue;
-
-          // Idempotency: skip if brief already exists for today
-          const todayLocal = currentLocalDate(p.timezone ?? "UTC", now);
-          const { data: existing } = await supabaseAdmin
-            .from("briefs")
-            .select("id")
-            .eq("user_id", p.id)
-            .eq("brief_date", todayLocal)
-            .maybeSingle();
-          if (existing) continue;
-
           try {
-            await generateBriefForUser(supabaseAdmin, p.id);
-            triggered++;
+            const local = businessClock(p.timezone ?? "UTC", now);
+            if (local.hour !== (p.wake_hour ?? 5)) continue;
+            const result = await generateBriefForUser(supabaseAdmin, p.id, { now });
+            if (result.status === "ready") triggered++;
+            else skipped++;
           } catch (e) {
             failed++;
-            console.error(`generate-briefs: failed for ${p.id}`, e);
+            console.error("generate-briefs: one scheduled brief failed; settings or provider work unavailable.");
           }
         }
 
@@ -66,38 +58,10 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
           checked: profiles?.length ?? 0,
           triggered,
           failed,
+          skipped,
           utcMinutes,
         });
       },
     },
   },
 });
-
-function currentLocalHour(timezone: string, now: Date): number | null {
-  try {
-    const fmt = new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone,
-      hour: "2-digit",
-      hour12: false,
-    });
-    const parts = fmt.formatToParts(now);
-    const hour = parts.find((p) => p.type === "hour")?.value;
-    return hour ? parseInt(hour, 10) : null;
-  } catch {
-    return null;
-  }
-}
-
-function currentLocalDate(timezone: string, now: Date): string {
-  try {
-    const fmt = new Intl.DateTimeFormat("en-CA", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-    return fmt.format(now); // YYYY-MM-DD
-  } catch {
-    return now.toISOString().slice(0, 10);
-  }
-}

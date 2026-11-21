@@ -12,11 +12,14 @@
 # P1 — Reliability and data integrity
 
 - [x] Review uploaded requirements against current source, existing uniqueness, and managed schedule
-- [ ] Version-controlled managed schedule specification and recreation/removal documentation
-- [ ] Consistent timezone business dates and atomic daily-brief execution/persistence
-- [ ] Business-scoped Scout/Social cooldowns and UI countdown — awaiting confirmation of custom limiting tradeoff
-- [ ] Stable opportunity deduplication, ownership, and reviewed-finding preservation
-- [ ] Five validated task statuses and consistent UI transitions
-- [ ] Migrations, rollback guidance, concurrency/timezone tests, signed-in checks, and P1 acceptance report
+- [x] Version-controlled managed schedule specification and recreation/removal documentation
+- [x] Consistent timezone business dates and atomic daily-brief execution/persistence
+- [x] Reusable business-scoped Scout/Social cooldowns, HTTP 429, and UI countdown
+- [x] Execution attempt logging, configurable agent durations, and permission-checked administrative override
+- [x] Stable opportunity deduplication, ownership, and reviewed-finding preservation
+- [x] Five validated task statuses and consistent UI transitions
+- [x] Migrations, rollback guidance, concurrency/timezone tests, signed-in checks, and P1 acceptance report
+- [ ] Successful live Scout classification and Morning Brief generation — live AI attempts did not produce saved results; provider/schema follow-up required
+- [ ] Fresh-database recreation, elapsed-time expiry, and permitted admin override verification — requires isolated fresh environment and authorised administrator session
 
-Implementation awaits review of the P1 plan; no P1 application or database changes have been made.
+P1 acceptance is CONDITIONAL; see docs/phase1-report.md. Organisation tenancy remains outside this phase; cooldown ownership uses the existing business.

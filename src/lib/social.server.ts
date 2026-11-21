@@ -5,6 +5,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createLovableAiGatewayProvider } from "@/lib/ai-gateway.server";
+import { controlledExecution } from "./execution-control.server";
 
 export type RawMention = {
   platform: "reddit" | "x" | "web" | "news" | "forum";
@@ -117,13 +118,15 @@ export async function runSocialSweepForUser(
 
   const [{ data: keywords, error: keywordsError }, { data: business, error: businessError }] = await Promise.all([
     supabase.from("monitor_keywords").select("keyword,kind").eq("user_id", userId),
-    supabase.from("businesses").select("*").eq("user_id", userId).maybeSingle(),
+    supabase.from("businesses").select("*").eq("user_id", userId).order("created_at", { ascending: false }).order("id").limit(1).maybeSingle(),
   ]);
 
   if (keywordsError || businessError) return executionFailure("DATA_FAILED", "Listening settings could not be read. Please retry.");
   if (!business?.name?.trim() || !business.sector?.trim()) return executionFailure("MISSING_CONFIG", "Add your business name and sector in Settings before running Nova.");
   if (!keywords || keywords.length === 0) return executionFailure("MISSING_CONFIG", "Add at least one listening keyword in Settings before running Nova.");
+  if (!business.id) return executionFailure("DATA_FAILED", "Business ownership could not be read.");
 
+  return controlledExecution<{ inserted: number; classified: number }>(supabase, userId, business.id, "social", async () => {
   const firecrawl = new Firecrawl({ apiKey: firecrawlKey });
   const raw: RawMention[] = [];
   try {
@@ -220,6 +223,7 @@ ${batchInput}`,
   });
 
   return { success: true, status: "success", data: { inserted: rows.length, classified: rows.length } };
+  });
 }
 
 export async function regenerateReplyForMention(

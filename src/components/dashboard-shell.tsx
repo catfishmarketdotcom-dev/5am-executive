@@ -48,15 +48,15 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
   }
 
   return (
-    <div className="grid min-h-screen grid-cols-[260px_1fr] bg-background text-foreground">
-      <aside className="sticky top-0 flex h-screen flex-col border-r border-sidebar-border bg-sidebar">
-        <Link to="/" className="flex items-center gap-2.5 px-6 py-6">
+    <div className="grid min-h-screen grid-cols-[56px_minmax(0,1fr)] bg-background text-foreground md:grid-cols-[260px_minmax(0,1fr)]">
+      <aside className="sticky top-0 flex h-screen min-w-0 flex-col border-r border-sidebar-border bg-sidebar">
+        <Link to="/" className="flex items-center justify-center gap-2.5 py-6 md:justify-start md:px-6">
           <span className="grid h-8 w-8 place-items-center rounded-sm bg-gold font-mono text-xs font-bold tracking-tight text-gold-foreground">
             5A
           </span>
-          <span className="font-display text-lg tracking-tight">5AM&nbsp;CEO</span>
+          <span className="hidden font-display text-lg tracking-tight md:inline">5AM&nbsp;CEO</span>
         </Link>
-        <nav className="flex flex-col gap-0.5 px-3">
+        <nav className="flex flex-col gap-0.5 px-1 md:px-3">
           {nav.map((item) => {
             const active = item.exact
               ? pathname === item.to
@@ -65,8 +65,10 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
+                title={item.label}
+                aria-label={item.label}
                 className={
-                  "group flex items-center gap-3 rounded-sm px-3 py-2 text-sm transition " +
+                  "group flex items-center justify-center gap-3 rounded-sm px-2 py-3 text-sm transition md:justify-start md:px-3 md:py-2 " +
                   (active
                     ? "bg-sidebar-accent text-foreground"
                     : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-foreground")
@@ -78,17 +80,17 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
                   }
                   strokeWidth={1.75}
                 />
-                {item.label}
+                <span className="hidden md:inline">{item.label}</span>
               </Link>
             );
           })}
         </nav>
-        <div className="mt-auto border-t border-sidebar-border p-4">
+        <div className="mt-auto border-t border-sidebar-border p-2 md:p-4">
           <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-full bg-surface-elevated font-mono text-xs">
+            <div className="hidden h-9 w-9 place-items-center rounded-full bg-surface-elevated font-mono text-xs md:grid">
               {initials}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="hidden min-w-0 flex-1 md:block">
               <p className="truncate text-sm font-medium">{displayName}</p>
               <p className="truncate text-xs text-muted-foreground">{subline}</p>
             </div>
@@ -103,11 +105,11 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="flex flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/50 bg-background/80 px-8 backdrop-blur-md">
+      <main className="flex min-w-0 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border/50 bg-background/80 px-4 backdrop-blur-md md:px-8">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <Search className="h-4 w-4" />
-            <span>Search briefings, opportunities, agents…</span>
+            <span className="hidden md:inline">Search briefings, opportunities, agents…</span>
           </div>
           <div className="flex items-center gap-4">
             <span className="hidden text-xs uppercase tracking-wider text-muted-foreground md:inline">
@@ -122,7 +124,7 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
             </button>
           </div>
         </header>
-        <div className="flex-1 px-8 py-10">{children ?? <Outlet />}</div>
+        <div className="min-w-0 flex-1 px-4 py-8 md:px-8 md:py-10">{children ?? <Outlet />}</div>
       </main>
     </div>
   );

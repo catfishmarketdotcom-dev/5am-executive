@@ -7,7 +7,8 @@ Every phase must close with an evidence-backed report in this repository. A comp
 | Phase | Report | Acceptance | Remaining gate |
 |---|---|---|---|
 | P0 — Security and data integrity | [P0 report](phase0-report.md) | CONDITIONAL — preview checks passed; hosted delivery not verified | Publish the hardened app and verify the hosted callback and a real scheduled brief |
-| P1–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
+| P1 — Reliability and data integrity | [P1 report](phase1-report.md) | CONDITIONAL — integrity tests and cooldown UI passed | Successful live AI results, fresh recreation, expiry and permitted-admin verification |
+| P2–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
 
 Update this register when a phase closes or its acceptance changes. Do not mark unstarted phases accepted or infer project-wide completion from one phase's results.
 

@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795261048126,
+      "tag": "0000_p1_brief_claims_opportunity_identity_task_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795261195957,
+      "tag": "0001_p1_reusable_agent_execution_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795261400865,
+      "tag": "0002_p1_claim_validation_and_admin_reset",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795261605227,
+      "tag": "0003_p1_authenticated_role_lookup",
+      "breakpoints": true
+    }
+  ]
+}
