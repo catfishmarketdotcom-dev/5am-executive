@@ -123,9 +123,16 @@ Tests use isolated fake providers to exercise errors and prove paused executions
 
 ## Current Status
 
-**Phase**: Private beta — Auth, onboarding, brief generation, and social listening all live.
-**Status**: Milestones 1–2 complete. Scout is wired to real web data (Firecrawl). Nova (Social Intelligence) sweeps Reddit / X / open web and pushes mentions into a unified inbox and the morning brief.
-**Data**: Real user profiles, businesses, briefs, opportunities, tasks, agent logs, monitor keywords, and mentions in Postgres with RLS. No mock data left in the dashboard reads.
+**Phase**: P2 organisation-based tenancy implemented; acceptance **CONDITIONAL**, not production readiness. See [the phase register](docs/phase-acceptance.md) and [P2 report](docs/phase2-report.md).
+**Status**: Organisation/business switching, five membership roles, organisation settings, invitation links, role changes and removal are connected to real records. Scout and Nova retain live integrations, but successful live AI output and hosted scheduled delivery remain unverified gates from P1.
+**Data**: Organisation-owned `org_*` tables are the active source; creator UUIDs are attribution. Historical IDs, timestamps and relationships were preserved, and original user-owned tables remain deprecated, access-revoked compatibility copies. Personal profiles and platform roles remain separate.
+
+### P2 verification
+
+- 48 unit/regression tests, nine live reliability tests and 19 live organisation-security tests passed: **76 tests / 221 assertions, zero final failures**.
+- Two real test users exercised A/B isolation, all five roles, verified-email invitation acceptance, replay rejection, shared cooldowns, cross-business daily briefs and revocation-before-save rejection.
+- Signed-in preview verified organisation/business creation, saved profile/task reload, tenant switching, viewer restrictions, member removal and 390px/950px layouts; forged server-function IDs were denied.
+- Fresh empty-backend replay, elapsed invitation expiry, organisation suspension/account deletion stress checks, live AI success and hosted delivery remain open. Invitations are copyable links, not sent email. No billing or n8n was added.
 
 ### What Works Today
 - Marketing landing page with full narrative, eight-agent showcase, and sample brief
@@ -134,6 +141,7 @@ Tests use isolated fake providers to exercise errors and prove paused executions
 - Scout: live Firecrawl sweep → opportunities pipeline
 - Nova: keyword-driven Reddit / X / web listening → unified Social Inbox with sentiment, intent scoring, and AI-drafted replies (regeneratable by tone)
 - Editable agent prompts and task list in Settings
+- Organisation and business selectors, organisation profile, members, invitation links, role management and removal
 - Command Center, Morning Brief, Social Inbox, Executive Team, Opportunities, Tasks, Agent Comms, Settings — all wired to real DB reads
 - Dark "Midnight Executive" theme, responsive design
 

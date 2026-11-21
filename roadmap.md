@@ -28,11 +28,14 @@ P1 acceptance is CONDITIONAL; see docs/phase1-report.md. Organisation tenancy re
 
 - [x] Inspect live schema, ownership policies, migrations, queries, server functions and dashboard mutations
 - [x] Record baseline counts and prepare a non-destructive migration plan
-- [ ] Review and approve the migration plan — awaiting user review
-- [ ] Add organisations, memberships, invitation controls and organisation ownership; backfill and verify preservation
-- [ ] Replace user-scoped access with role-checked organisation access, including autonomous execution
-- [ ] Add validated organisation/business context, switching and organisation/member management
-- [ ] Run multi-user, two-organisation isolation and role tests plus signed-in end-to-end checks
-- [ ] Close P2 with changed files, applied migrations, test failures, unresolved risks and explicit acceptance results
+- [x] Review and approve the migration plan
+- [x] Add organisations, memberships, invitation controls and organisation ownership; backfill and verify preservation
+- [x] Replace user-scoped access with role-checked organisation access, including autonomous execution
+- [x] Add validated organisation/business context, switching and organisation/member management
+- [x] Run multi-user, two-organisation isolation and role tests plus signed-in end-to-end checks
+- [x] Close P2 with changed files, applied migrations, test failures, unresolved risks and explicit acceptance results
+- [ ] Fresh baseline/migration replay — requires an isolated empty backend and verified pre-P1 baseline; no second database provisioned
+- [ ] Elapsed invitation expiry, organisation suspension, creator-account deletion and simultaneous revocation/save checks — not destructively exercised against shared backend
+- [ ] Hosted organisation scheduling and successful live provider output — requires publishing and provider-success follow-up
 
-P2 is NOT ASSESSED. Planning only; no schema, ownership or application changes have been applied. See docs/phase2-migration-plan.md.
+P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed plus signed-in organisation management and forged-server-call checks. See docs/phase2-report.md for evidence and remaining gates.

@@ -131,6 +131,25 @@ test("removed and suspended memberships lose read and execution access", async (
   await change("manager","removed");
   expect((await member.from("org_tasks").select("id").eq("organization_id",orgA)).data).toEqual([]);
 });
+test("authorised teammate regeneration preserves the creator and reuses the business brief", async () => {
+  await change("manager");
+  const { data: existing } = await owner.from("org_briefs").select("id,user_id").eq("business_id",businessA).eq("brief_date",day).single();
+  const claim = await rpc(member,"p2_claim_brief", { p_user:memberId,p_business:businessA,p_date:day,p_regenerate:true });
+  expect(await rpc(member,"p2_commit_brief", { p_user:memberId,p_business:businessA,p_date:day,p_token:claim.token,p_output:output })).toBe(existing.id);
+  const { data: after } = await member.from("org_briefs").select("user_id").eq("id",existing.id).single();
+  expect(after.user_id).toBe(ownerId);
+});
+test("a task cannot link a brief from another business in the same organisation", async () => {
+  const { data: brief } = await owner.from("org_briefs").select("id").eq("business_id",businessA).eq("brief_date",day).single();
+  expect((await owner.from("org_tasks").insert({ organization_id:orgA,business_id:businessA2,brief_id:brief.id,user_id:ownerId,title:"Mismatched task" })).error?.code).toBe("23503");
+});
+test("pausing Nova blocks social output persistence but still permits reviewing existing mentions", async () => {
+  const { error: initialError } = await owner.from("org_mentions").insert({ organization_id:orgA,business_id:businessA,user_id:ownerId,platform:"web",external_url:`https://example.org/p2-${randomUUID()}`,snippet:"Persistence guard fixture" }).select("id").single();
+  expect(initialError).toBeNull();
+  expect((await owner.from("org_agent_settings").insert({ organization_id:orgA,user_id:ownerId,agent:"social",enabled:false })).error).toBeNull();
+  expect((await owner.from("org_mentions").insert({ organization_id:orgA,business_id:businessA,user_id:ownerId,platform:"web",external_url:`https://example.org/p2-${randomUUID()}`,snippet:"Must not save" })).error).not.toBeNull();
+  expect((await owner.from("org_mentions").update({ status:"dismissed" }).eq("organization_id",orgA).select("id")).data).toHaveLength(1);
+});
 test("revocation during a brief run rejects persistence despite a valid lease token", async () => {
   await change("manager");
   const p_date = `${Number(day.slice(0,4))+1}-01-01`;

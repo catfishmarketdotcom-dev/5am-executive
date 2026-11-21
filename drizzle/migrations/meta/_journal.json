@@ -57,6 +57,20 @@
       "when": 1795266231313,
       "tag": "0007_p2_retire_legacy_access_and_verify_preservation",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795266600522,
+      "tag": "0008_p2_membership_lock_and_shared_regeneration",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795266693382,
+      "tag": "0009_p2_linked_record_and_social_persistence_guards",
+      "breakpoints": true
     }
   ]
 }

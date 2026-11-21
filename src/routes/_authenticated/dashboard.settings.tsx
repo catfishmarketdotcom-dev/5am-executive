@@ -1,5 +1,5 @@
 import { saveOrganizationRecord, deleteOrganizationRecord } from "@/lib/organization-records";
-import { currentRole, canAdminister } from "@/lib/organization-context";
+import { currentRole, canAdminister, canOperate } from "@/lib/organization-context";
 import { pageMeta } from "@/lib/page-meta";
 import { ExecutionAdmin } from "@/components/execution-admin";
 import { businessClock } from "@/lib/reliability";
@@ -79,7 +79,7 @@ function Settings() {
         </p>
       </header>
 
-      {canAdminister(currentRole()) && <BusinessForm business={business} />}
+      {canOperate(currentRole()) && <BusinessForm business={business} />}
       <ProfileForm profile={profile} />
       {canAdminister(currentRole()) && <><KeywordsForm /><AgentsForm /></>}
       <ExecutionAdmin />

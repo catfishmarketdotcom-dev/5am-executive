@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { currentTenant, setTenant, clearTenant } from "@/lib/organization-context";
+import { setTenant, clearTenant } from "@/lib/organization-context";
 import { selectOrganization } from "@/lib/organizations.functions";
 import { organizationContextQuery } from "@/lib/queries";
 import { useRouter } from "@tanstack/react-router";
@@ -138,7 +138,7 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
           </div>
           <div className="flex items-center gap-4">
             <span className="hidden text-xs uppercase tracking-wider text-muted-foreground md:inline">
-              Next brief · tomorrow 05:00
+              Brief time · {String(orgState?.active?.wake_hour ?? 5).padStart(2, "0")}:00 · {orgState?.active?.timezone ?? "UTC"}
             </span>
             <button
               type="button"

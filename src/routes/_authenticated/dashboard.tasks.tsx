@@ -6,7 +6,7 @@ import { CheckCircle2, Pencil, Loader2, Trash2, Plus } from "lucide-react";
 import { tasksQuery } from "@/lib/queries";
 import { resolveAgent, agents } from "@/lib/agents";
 import { saveOrganizationRecord, deleteOrganizationRecord } from "@/lib/organization-records";
-import { currentRole, canOperate, canReview } from "@/lib/organization-context";
+import { currentRole, currentUserId, canOperate, canReview, canEditTask } from "@/lib/organization-context";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -88,7 +88,7 @@ function Tasks() {
                 className="flex flex-wrap items-center gap-4 rounded-sm border border-border bg-surface px-5 py-4 transition hover:bg-surface-elevated"
               >
                 <Button variant="ghost" size="icon"
-                  disabled={updating === t.id || !canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))}
+                  disabled={updating === t.id || !canEditTask(currentRole(), currentUserId(), t)}
                   onClick={() => setStatus(t.id, done ? "pending" : "done")}
                   aria-label={done ? "Mark pending" : "Mark done"}
                   className={
@@ -110,12 +110,12 @@ function Tasks() {
                     <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{t.detail}</p>
                   )}
                 </div>
-                <Select value={t.status} disabled={updating === t.id || !canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))} onValueChange={value => setStatus(t.id, value)}>
+                <Select value={t.status} disabled={updating === t.id || !canEditTask(currentRole(), currentUserId(), t)} onValueChange={value => setStatus(t.id, value)}>
                   <SelectTrigger aria-label={`Status for ${t.title}`} className="w-36"><SelectValue /></SelectTrigger>
                   <SelectContent>{taskStatuses.map(status => <SelectItem key={status} value={status}>{taskStatusLabels[status]}</SelectItem>)}</SelectContent>
                 </Select>
                 <Button variant="outline" size="icon"
-                  disabled={!canReview(currentRole()) || (currentRole() === "member" && (t.generated_key !== null || t.brief_id !== null))}
+                  disabled={!canEditTask(currentRole(), currentUserId(), t)}
                   onClick={() => setEditing(t)}
                   className="rounded-sm border border-border p-2 text-muted-foreground transition hover:border-gold hover:text-gold"
                   aria-label="Edit task"

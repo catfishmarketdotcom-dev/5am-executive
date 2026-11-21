@@ -1,12 +1,12 @@
 # P2 — Organisation-based multi-tenancy: migration plan
 
-Date: 2026-11-21 UTC. Status: **AWAITING REVIEW — planning only**.
+Date: 2026-11-21 UTC. Status: **APPROVED AND IMPLEMENTED — acceptance CONDITIONAL**. This document retains the reviewed migration design; actual results and limitations are in [the P2 report](phase2-report.md).
 
 ## Outcome and scope
 
 One organisation owns multiple businesses and their shared records. Users gain access through active memberships with owner, admin, manager, member or viewer roles. Preserve existing data, IDs, timestamps and historical links. Add organisation/business switching and organisation profile/member management. No billing or n8n work.
 
-No database migration, ownership change or application change has been executed for P2. Approval covers the implementation sequence below, not deletion of historical data.
+The plan was reviewed before implementation. Six additive migrations were applied; no historical data or legacy tables were deleted. The original planning statements below describe intended gates, not evidence that every gate passed; consult the P2 report for explicit acceptance.
 
 ## Inspection evidence
 

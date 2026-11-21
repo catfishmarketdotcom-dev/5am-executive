@@ -2,7 +2,7 @@
 
 - Keep execution outcomes in a client-safe discriminated union; server integrations return safe errors instead of provider details.
 - Enforce agent settings before external work and again before persistence; reject unknown agent identities rather than assigning a fallback agent.
-- Put onboarding checks on the dashboard parent route, separate from the integration-managed sign-in gate, so every dashboard child shares the check without blocking onboarding.
+- Resolve authorised organisation/business context on the dashboard parent, separate from the integration-managed sign-in gate, so joining a configured organisation does not require personal business onboarding.
 - Cron authorization lives in server-only helpers and accepts only private bearer credentials; managed schedules use the integration-owned cron authenticator.
 - Keep managed schedule specifications credential-free and recreate them through structured tools, not HTTP scheduling SQL, because the integration owns credential rotation.
 - Capture one timezone business date per brief run and use atomic database leases plus transactional persistence, because uniqueness alone does not prevent duplicate provider work or partial saves.
@@ -10,4 +10,8 @@
 - Keep canonical source identities and discovery history in the database; refresh only unreviewed, unedited findings, because regeneration must preserve user decisions.
 - Validate task states in shared client-safe helpers and database constraints; preserve manually modified generated tasks, because autonomous regeneration must not reset user work.
 - Preserve Retry-After explicitly in shared response middleware, because the current RPC serializer does not merge handler-set headers into its response.
-- Organisation tenancy is the target ownership model: users access multiple businesses through active organisation memberships, because creator identity must not determine shared-data access; implement only after the P2 migration plan is reviewed.
+- Organisation-owned `org_*` storage is the active source; retained legacy tables are inaccessible compatibility copies, because user uniqueness and account-deletion cascades must not govern shared data.
+- Validate active organisation membership, capability and linked business on every server request and transactional persistence; creator UUIDs are attribution, not ownership authority.
+- Scope client cache identity by user, organisation and business; selection hints never grant access, and switching cancels queries and remounts editor state to prevent cross-context writes.
+- Membership role changes use locked database operations, while saves hold membership locks, because revocation and last-owner changes must agree with in-flight persistence.
+- Organisation invitations store hashed one-use tokens and require a verified matching email; keep platform privileges separate from organisation roles.
