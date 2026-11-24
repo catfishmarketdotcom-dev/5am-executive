@@ -48,3 +48,8 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [ ] Viewer/member denial against live RPCs (needs a second test account)
 - [ ] Live AI brief through the orchestrator (provider success still unverified)
 - [ ] Retention purge schedule (function exists; no schedule created)
+
+## P5 — Central n8n automation (CONDITIONAL)
+- [x] Workflow registry, durable event outbox, dispatcher with backoff/dead-letter, scoped inbound API, Super Admin screen, contracts and report
+- [ ] Connect central n8n (blocked: needs n8n connection) and verify live Morning Brief delivery + n8n-originated task callback
+- [ ] Clean up P5 test fixtures (needs authorisation)

@@ -782,6 +782,348 @@ export type Database = {
           },
         ]
       }
+      n8n_api_audit: {
+        Row: {
+          business_id: string | null
+          created_at: string
+          credential_id: string | null
+          detail: string | null
+          id: string
+          operation: string
+          organization_id: string | null
+          outcome: string
+          record_id: string | null
+          status_code: number
+        }
+        Insert: {
+          business_id?: string | null
+          created_at?: string
+          credential_id?: string | null
+          detail?: string | null
+          id?: string
+          operation: string
+          organization_id?: string | null
+          outcome: string
+          record_id?: string | null
+          status_code: number
+        }
+        Update: {
+          business_id?: string | null
+          created_at?: string
+          credential_id?: string | null
+          detail?: string | null
+          id?: string
+          operation?: string
+          organization_id?: string | null
+          outcome?: string
+          record_id?: string | null
+          status_code?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_api_audit_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "n8n_service_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_api_audit_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      n8n_api_rate: {
+        Row: {
+          credential_id: string
+          hits: number
+          window_start: string
+        }
+        Insert: {
+          credential_id: string
+          hits?: number
+          window_start: string
+        }
+        Update: {
+          credential_id?: string
+          hits?: number
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_api_rate_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "n8n_service_credentials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      n8n_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          event_type: string
+          id: string
+          idempotency_key: string
+          initiating_user_id: string | null
+          organization_id: string
+          payload: Json
+          record_id: string
+          record_type: string
+          routed: boolean
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          event_type: string
+          id?: string
+          idempotency_key: string
+          initiating_user_id?: string | null
+          organization_id: string
+          payload?: Json
+          record_id: string
+          record_type: string
+          routed?: boolean
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          event_type?: string
+          id?: string
+          idempotency_key?: string
+          initiating_user_id?: string | null
+          organization_id?: string
+          payload?: Json
+          record_id?: string
+          record_type?: string
+          routed?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      n8n_service_credentials: {
+        Row: {
+          business_id: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          last_used_at: string | null
+          name: string
+          organization_id: string
+          rate_limit_per_minute: number
+          revoked_at: string | null
+          scopes: string[]
+          token_hash: string
+          token_prefix: string
+        }
+        Insert: {
+          business_id?: string | null
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          last_used_at?: string | null
+          name: string
+          organization_id: string
+          rate_limit_per_minute?: number
+          revoked_at?: string | null
+          scopes: string[]
+          token_hash: string
+          token_prefix: string
+        }
+        Update: {
+          business_id?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          last_used_at?: string | null
+          name?: string
+          organization_id?: string
+          rate_limit_per_minute?: number
+          revoked_at?: string | null
+          scopes?: string[]
+          token_hash?: string
+          token_prefix?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_service_credentials_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_service_credentials_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      n8n_workflow_executions: {
+        Row: {
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          event_id: string | null
+          id: string
+          is_test: boolean
+          locked_until: string | null
+          n8n_execution_id: string | null
+          next_attempt_at: string
+          organization_id: string
+          result: Json | null
+          retry_count: number
+          started_at: string | null
+          status: string
+          workflow_key: string
+        }
+        Insert: {
+          business_id: string
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          event_id?: string | null
+          id?: string
+          is_test?: boolean
+          locked_until?: string | null
+          n8n_execution_id?: string | null
+          next_attempt_at?: string
+          organization_id: string
+          result?: Json | null
+          retry_count?: number
+          started_at?: string | null
+          status?: string
+          workflow_key: string
+        }
+        Update: {
+          business_id?: string
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          event_id?: string | null
+          id?: string
+          is_test?: boolean
+          locked_until?: string | null
+          n8n_execution_id?: string | null
+          next_attempt_at?: string
+          organization_id?: string
+          result?: Json | null
+          retry_count?: number
+          started_at?: string | null
+          status?: string
+          workflow_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_workflow_executions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_workflow_executions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "n8n_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_workflow_executions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "n8n_workflow_executions_workflow_key_fkey"
+            columns: ["workflow_key"]
+            isOneToOne: false
+            referencedRelation: "n8n_workflows"
+            referencedColumns: ["workflow_key"]
+          },
+        ]
+      }
+      n8n_workflows: {
+        Row: {
+          agent_key: string | null
+          configuration: Json
+          created_at: string
+          description: string | null
+          enabled: boolean
+          event_type: string
+          id: string
+          last_test_status: string | null
+          last_tested_at: string | null
+          n8n_workflow_id: string | null
+          updated_at: string
+          workflow_key: string
+          workflow_name: string
+        }
+        Insert: {
+          agent_key?: string | null
+          configuration?: Json
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          event_type: string
+          id?: string
+          last_test_status?: string | null
+          last_tested_at?: string | null
+          n8n_workflow_id?: string | null
+          updated_at?: string
+          workflow_key: string
+          workflow_name: string
+        }
+        Update: {
+          agent_key?: string | null
+          configuration?: Json
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          event_type?: string
+          id?: string
+          last_test_status?: string | null
+          last_tested_at?: string | null
+          n8n_workflow_id?: string | null
+          updated_at?: string
+          workflow_key?: string
+          workflow_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "n8n_workflows_agent_key_fkey"
+            columns: ["agent_key"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+        ]
+      }
       opportunities: {
         Row: {
           brief_id: string | null
@@ -2294,6 +2636,60 @@ export type Database = {
           p_trigger: string
         }
         Returns: Json
+      }
+      p5_authorize_service: {
+        Args: { p_business: string; p_scope: string; p_token_hash: string }
+        Returns: Json
+      }
+      p5_claim_deliveries: {
+        Args: { p_limit?: number }
+        Returns: {
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          event_id: string | null
+          id: string
+          is_test: boolean
+          locked_until: string | null
+          n8n_execution_id: string | null
+          next_attempt_at: string
+          organization_id: string
+          result: Json | null
+          retry_count: number
+          started_at: string | null
+          status: string
+          workflow_key: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "n8n_workflow_executions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      p5_emit: {
+        Args: {
+          p_business: string
+          p_key: string
+          p_org: string
+          p_payload: Json
+          p_record: string
+          p_record_type: string
+          p_type: string
+          p_user: string
+        }
+        Returns: string
+      }
+      p5_finish_delivery: {
+        Args: {
+          p_error?: string
+          p_id: string
+          p_max_retries?: number
+          p_n8n_execution?: string
+          p_ok: boolean
+        }
+        Returns: string
       }
     }
     Enums: {

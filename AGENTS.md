@@ -18,3 +18,4 @@
 - Agent settings without a business are organisation defaults; business rows override prompts and a pause at either level wins, so one business's override never affects another.
 - Every agent run goes through the native orchestrator (`p4_start_execution`/`p4_finish_execution`); the database registry decides runtime availability, so unimplemented agents are recorded as unavailable and never simulated.
 - Delegation and integration events are written only through scoped RPCs that enforce receiver pause, delegate permission and loop/depth limits; n8n may consume the outbox but must not own agent reasoning.
+- n8n integration events are captured by database triggers into a durable outbox and delivered only by the leased dispatcher; inbound `/api/v1` calls take organisation scope solely from hashed service credentials, because n8n variables are never proof of identity.

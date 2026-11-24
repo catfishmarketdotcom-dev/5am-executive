@@ -92,6 +92,13 @@
       "when": 1795533689369,
       "tag": "0012_p4_native_agent_orchestration",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795542923088,
+      "tag": "0013_p5_central_n8n_automation",
+      "breakpoints": true
     }
   ]
 }

@@ -21,7 +21,9 @@ import {
   Bell,
   Search,
   LogOut,
+  Workflow,
 } from "lucide-react";
+import { getPlatformAccess } from "@/lib/n8n.functions";
 import { type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { profileQuery, businessQuery } from "@/lib/queries";
@@ -47,6 +49,8 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
   const { data: orgState } = useQuery(organizationContextQuery());
+  const { data: access } = useQuery({ queryKey: ["platform-access", orgState?.userId ?? ""], queryFn: () => getPlatformAccess(), staleTime: 300000 });
+  const items = access?.isPlatformAdmin ? [...nav, { to: "/dashboard/automation", label: "Automation", icon: Workflow }] : nav;
   const { data: profile } = useQuery(profileQuery());
   const { data: business } = useQuery({ ...businessQuery(), enabled: Boolean(orgState?.active) });
 
@@ -84,8 +88,8 @@ export function DashboardShell({ children }: { children?: ReactNode }) {
           <span className="hidden font-display text-lg tracking-tight md:inline">5AM&nbsp;CEO</span>
         </Link>
         <nav className="flex flex-col gap-0.5 px-1 md:px-3">
-          {nav.map((item) => {
-            const active = item.exact
+          {items.map((item) => {
+            const active = "exact" in item && item.exact
               ? pathname === item.to
               : pathname.startsWith(item.to);
             return (

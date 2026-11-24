@@ -10,7 +10,9 @@ Every phase must close with an evidence-backed report in this repository. A comp
 | P1 — Reliability and data integrity | [P1 report](phase1-report.md) | CONDITIONAL — integrity tests and cooldown UI passed | Successful live AI results, fresh recreation, expiry and permitted-admin verification |
 | P2 — Organisation-based multi-tenancy | [P2 report](phase2-report.md) | CONDITIONAL — data preservation, role/isolation tests and signed-in management passed | Fresh baseline replay, destructive lifecycle/elapsed expiry checks, hosted scheduling and live provider output |
 | P3 | docs/phase3-report.md | CONDITIONAL | P2 two-account regression, live AI per business, archived-delete gap |
-| P4–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
+| P4 — Native agent orchestration | [P4 report](phase4-report.md) | CONDITIONAL | Live AI brief via orchestrator, lower-role live denial, retention schedule |
+| P5 — Central n8n automation | [P5 report](phase5-report.md) | CONDITIONAL — inbound auth/isolation, outbox durability and backoff verified | Connect n8n; live Morning Brief delivery and n8n-originated callback |
+| P6–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
 
 Update this register when a phase closes or its acceptance changes. Do not mark unstarted phases accepted or infer project-wide completion from one phase's results.
 

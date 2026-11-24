@@ -16,6 +16,7 @@ import { Route as OrganizationInviteRouteImport } from './routes/organization-in
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedOnboardingRouteImport } from './routes/_authenticated/onboarding'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
+import { Route as AuthenticatedDashboardAutomationRouteImport } from './routes/_authenticated/dashboard.automation'
 import { Route as AuthenticatedDashboardBrainRouteImport } from './routes/_authenticated/dashboard.brain'
 import { Route as AuthenticatedDashboardBriefingRouteImport } from './routes/_authenticated/dashboard.briefing'
 import { Route as AuthenticatedDashboardConversationsRouteImport } from './routes/_authenticated/dashboard.conversations'
@@ -25,7 +26,14 @@ import { Route as AuthenticatedDashboardOrganizationRouteImport } from './routes
 import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardTasksRouteImport } from './routes/_authenticated/dashboard.tasks'
 import { Route as AuthenticatedDashboardTeamRouteImport } from './routes/_authenticated/dashboard.team'
+import { Route as ApiV1AgentExecutionsRouteImport } from './routes/api/v1/agent-executions'
+import { Route as ApiV1OpportunitiesRouteImport } from './routes/api/v1/opportunities'
+import { Route as ApiV1ProspectsRouteImport } from './routes/api/v1/prospects'
+import { Route as ApiV1TasksRouteImport } from './routes/api/v1/tasks'
+import { Route as ApiV1WorkflowResultsRouteImport } from './routes/api/v1/workflow-results'
 import { Route as ApiPublicHooksGenerateBriefsRouteImport } from './routes/api/public/hooks/generate-briefs'
+import { Route as ApiPublicJobsN8nDispatchRouteImport } from './routes/api/public/jobs/n8n-dispatch'
+import { Route as ApiV1TasksTaskIdRouteImport } from './routes/api/v1/tasks/$taskId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,6 +68,12 @@ const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
     path: '/',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAutomationRoute =
+  AuthenticatedDashboardAutomationRouteImport.update({
+    id: '/automation',
+    path: '/automation',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardBrainRoute =
@@ -116,12 +130,48 @@ const AuthenticatedDashboardTeamRoute =
     path: '/team',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const ApiV1AgentExecutionsRoute = ApiV1AgentExecutionsRouteImport.update({
+  id: '/api/v1/agent-executions',
+  path: '/api/v1/agent-executions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1OpportunitiesRoute = ApiV1OpportunitiesRouteImport.update({
+  id: '/api/v1/opportunities',
+  path: '/api/v1/opportunities',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1ProspectsRoute = ApiV1ProspectsRouteImport.update({
+  id: '/api/v1/prospects',
+  path: '/api/v1/prospects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1TasksRoute = ApiV1TasksRouteImport.update({
+  id: '/api/v1/tasks',
+  path: '/api/v1/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1WorkflowResultsRoute = ApiV1WorkflowResultsRouteImport.update({
+  id: '/api/v1/workflow-results',
+  path: '/api/v1/workflow-results',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicHooksGenerateBriefsRoute =
   ApiPublicHooksGenerateBriefsRouteImport.update({
     id: '/api/public/hooks/generate-briefs',
     path: '/api/public/hooks/generate-briefs',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsN8nDispatchRoute =
+  ApiPublicJobsN8nDispatchRouteImport.update({
+    id: '/api/public/jobs/n8n-dispatch',
+    path: '/api/public/jobs/n8n-dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiV1TasksTaskIdRoute = ApiV1TasksTaskIdRouteImport.update({
+  id: '/$taskId',
+  path: '/$taskId',
+  getParentRoute: () => ApiV1TasksRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -129,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/organization-invite': typeof OrganizationInviteRoute
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/dashboard/automation': typeof AuthenticatedDashboardAutomationRoute
   '/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
@@ -138,14 +189,22 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/api/v1/agent-executions': typeof ApiV1AgentExecutionsRoute
+  '/api/v1/opportunities': typeof ApiV1OpportunitiesRoute
+  '/api/v1/prospects': typeof ApiV1ProspectsRoute
+  '/api/v1/tasks': typeof ApiV1TasksRouteWithChildren
+  '/api/v1/workflow-results': typeof ApiV1WorkflowResultsRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
+  '/api/public/jobs/n8n-dispatch': typeof ApiPublicJobsN8nDispatchRoute
+  '/api/v1/tasks/$taskId': typeof ApiV1TasksTaskIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/organization-invite': typeof OrganizationInviteRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
+  '/dashboard/automation': typeof AuthenticatedDashboardAutomationRoute
   '/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
@@ -155,8 +214,15 @@ export interface FileRoutesByTo {
   '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/api/v1/agent-executions': typeof ApiV1AgentExecutionsRoute
+  '/api/v1/opportunities': typeof ApiV1OpportunitiesRoute
+  '/api/v1/prospects': typeof ApiV1ProspectsRoute
+  '/api/v1/tasks': typeof ApiV1TasksRouteWithChildren
+  '/api/v1/workflow-results': typeof ApiV1WorkflowResultsRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
+  '/api/public/jobs/n8n-dispatch': typeof ApiPublicJobsN8nDispatchRoute
+  '/api/v1/tasks/$taskId': typeof ApiV1TasksTaskIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -166,6 +232,7 @@ export interface FileRoutesById {
   '/organization-invite': typeof OrganizationInviteRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
   '/_authenticated/onboarding': typeof AuthenticatedOnboardingRoute
+  '/_authenticated/dashboard/automation': typeof AuthenticatedDashboardAutomationRoute
   '/_authenticated/dashboard/brain': typeof AuthenticatedDashboardBrainRoute
   '/_authenticated/dashboard/briefing': typeof AuthenticatedDashboardBriefingRoute
   '/_authenticated/dashboard/conversations': typeof AuthenticatedDashboardConversationsRoute
@@ -175,8 +242,15 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/tasks': typeof AuthenticatedDashboardTasksRoute
   '/_authenticated/dashboard/team': typeof AuthenticatedDashboardTeamRoute
+  '/api/v1/agent-executions': typeof ApiV1AgentExecutionsRoute
+  '/api/v1/opportunities': typeof ApiV1OpportunitiesRoute
+  '/api/v1/prospects': typeof ApiV1ProspectsRoute
+  '/api/v1/tasks': typeof ApiV1TasksRouteWithChildren
+  '/api/v1/workflow-results': typeof ApiV1WorkflowResultsRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/api/public/hooks/generate-briefs': typeof ApiPublicHooksGenerateBriefsRoute
+  '/api/public/jobs/n8n-dispatch': typeof ApiPublicJobsN8nDispatchRoute
+  '/api/v1/tasks/$taskId': typeof ApiV1TasksTaskIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -186,6 +260,7 @@ export interface FileRouteTypes {
     | '/organization-invite'
     | '/dashboard'
     | '/onboarding'
+    | '/dashboard/automation'
     | '/dashboard/brain'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
@@ -195,14 +270,22 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/tasks'
     | '/dashboard/team'
+    | '/api/v1/agent-executions'
+    | '/api/v1/opportunities'
+    | '/api/v1/prospects'
+    | '/api/v1/tasks'
+    | '/api/v1/workflow-results'
     | '/dashboard/'
     | '/api/public/hooks/generate-briefs'
+    | '/api/public/jobs/n8n-dispatch'
+    | '/api/v1/tasks/$taskId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/organization-invite'
     | '/onboarding'
+    | '/dashboard/automation'
     | '/dashboard/brain'
     | '/dashboard/briefing'
     | '/dashboard/conversations'
@@ -212,8 +295,15 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/tasks'
     | '/dashboard/team'
+    | '/api/v1/agent-executions'
+    | '/api/v1/opportunities'
+    | '/api/v1/prospects'
+    | '/api/v1/tasks'
+    | '/api/v1/workflow-results'
     | '/dashboard'
     | '/api/public/hooks/generate-briefs'
+    | '/api/public/jobs/n8n-dispatch'
+    | '/api/v1/tasks/$taskId'
   id:
     | '__root__'
     | '/'
@@ -222,6 +312,7 @@ export interface FileRouteTypes {
     | '/organization-invite'
     | '/_authenticated/dashboard'
     | '/_authenticated/onboarding'
+    | '/_authenticated/dashboard/automation'
     | '/_authenticated/dashboard/brain'
     | '/_authenticated/dashboard/briefing'
     | '/_authenticated/dashboard/conversations'
@@ -231,8 +322,15 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/tasks'
     | '/_authenticated/dashboard/team'
+    | '/api/v1/agent-executions'
+    | '/api/v1/opportunities'
+    | '/api/v1/prospects'
+    | '/api/v1/tasks'
+    | '/api/v1/workflow-results'
     | '/_authenticated/dashboard/'
     | '/api/public/hooks/generate-briefs'
+    | '/api/public/jobs/n8n-dispatch'
+    | '/api/v1/tasks/$taskId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -240,7 +338,13 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   OrganizationInviteRoute: typeof OrganizationInviteRoute
+  ApiV1AgentExecutionsRoute: typeof ApiV1AgentExecutionsRoute
+  ApiV1OpportunitiesRoute: typeof ApiV1OpportunitiesRoute
+  ApiV1ProspectsRoute: typeof ApiV1ProspectsRoute
+  ApiV1TasksRoute: typeof ApiV1TasksRouteWithChildren
+  ApiV1WorkflowResultsRoute: typeof ApiV1WorkflowResultsRoute
   ApiPublicHooksGenerateBriefsRoute: typeof ApiPublicHooksGenerateBriefsRoute
+  ApiPublicJobsN8nDispatchRoute: typeof ApiPublicJobsN8nDispatchRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +396,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof AuthenticatedDashboardIndexRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/automation': {
+      id: '/_authenticated/dashboard/automation'
+      path: '/automation'
+      fullPath: '/dashboard/automation'
+      preLoaderRoute: typeof AuthenticatedDashboardAutomationRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/brain': {
@@ -357,6 +468,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardTeamRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/api/v1/agent-executions': {
+      id: '/api/v1/agent-executions'
+      path: '/api/v1/agent-executions'
+      fullPath: '/api/v1/agent-executions'
+      preLoaderRoute: typeof ApiV1AgentExecutionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/opportunities': {
+      id: '/api/v1/opportunities'
+      path: '/api/v1/opportunities'
+      fullPath: '/api/v1/opportunities'
+      preLoaderRoute: typeof ApiV1OpportunitiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/prospects': {
+      id: '/api/v1/prospects'
+      path: '/api/v1/prospects'
+      fullPath: '/api/v1/prospects'
+      preLoaderRoute: typeof ApiV1ProspectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/tasks': {
+      id: '/api/v1/tasks'
+      path: '/api/v1/tasks'
+      fullPath: '/api/v1/tasks'
+      preLoaderRoute: typeof ApiV1TasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/workflow-results': {
+      id: '/api/v1/workflow-results'
+      path: '/api/v1/workflow-results'
+      fullPath: '/api/v1/workflow-results'
+      preLoaderRoute: typeof ApiV1WorkflowResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/generate-briefs': {
       id: '/api/public/hooks/generate-briefs'
       path: '/api/public/hooks/generate-briefs'
@@ -364,10 +510,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksGenerateBriefsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/n8n-dispatch': {
+      id: '/api/public/jobs/n8n-dispatch'
+      path: '/api/public/jobs/n8n-dispatch'
+      fullPath: '/api/public/jobs/n8n-dispatch'
+      preLoaderRoute: typeof ApiPublicJobsN8nDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/tasks/$taskId': {
+      id: '/api/v1/tasks/$taskId'
+      path: '/$taskId'
+      fullPath: '/api/v1/tasks/$taskId'
+      preLoaderRoute: typeof ApiV1TasksTaskIdRouteImport
+      parentRoute: typeof ApiV1TasksRoute
+    }
   }
 }
 
 interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardAutomationRoute: typeof AuthenticatedDashboardAutomationRoute
   AuthenticatedDashboardBrainRoute: typeof AuthenticatedDashboardBrainRoute
   AuthenticatedDashboardBriefingRoute: typeof AuthenticatedDashboardBriefingRoute
   AuthenticatedDashboardConversationsRoute: typeof AuthenticatedDashboardConversationsRoute
@@ -382,6 +543,8 @@ interface AuthenticatedDashboardRouteChildren {
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
+    AuthenticatedDashboardAutomationRoute:
+      AuthenticatedDashboardAutomationRoute,
     AuthenticatedDashboardBrainRoute: AuthenticatedDashboardBrainRoute,
     AuthenticatedDashboardBriefingRoute: AuthenticatedDashboardBriefingRoute,
     AuthenticatedDashboardConversationsRoute:
@@ -415,12 +578,30 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiV1TasksRouteChildren {
+  ApiV1TasksTaskIdRoute: typeof ApiV1TasksTaskIdRoute
+}
+
+const ApiV1TasksRouteChildren: ApiV1TasksRouteChildren = {
+  ApiV1TasksTaskIdRoute: ApiV1TasksTaskIdRoute,
+}
+
+const ApiV1TasksRouteWithChildren = ApiV1TasksRoute._addFileChildren(
+  ApiV1TasksRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   OrganizationInviteRoute: OrganizationInviteRoute,
+  ApiV1AgentExecutionsRoute: ApiV1AgentExecutionsRoute,
+  ApiV1OpportunitiesRoute: ApiV1OpportunitiesRoute,
+  ApiV1ProspectsRoute: ApiV1ProspectsRoute,
+  ApiV1TasksRoute: ApiV1TasksRouteWithChildren,
+  ApiV1WorkflowResultsRoute: ApiV1WorkflowResultsRoute,
   ApiPublicHooksGenerateBriefsRoute: ApiPublicHooksGenerateBriefsRoute,
+  ApiPublicJobsN8nDispatchRoute: ApiPublicJobsN8nDispatchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
