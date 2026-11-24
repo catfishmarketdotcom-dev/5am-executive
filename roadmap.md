@@ -43,3 +43,8 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [x] Business ownership, selector, archive, Business Brain, agent context, onboarding fields, isolation tests
 - [ ] Run P2 two-account regression (needs second test account)
 - [ ] Live AI brief per business
+## P4 — Native agent orchestration (CONDITIONAL)
+- [x] Registry, execution engine, run history, delegation, agent messages, outbox, orchestrated Morning Brief, observability UI, tests
+- [ ] Viewer/member denial against live RPCs (needs a second test account)
+- [ ] Live AI brief through the orchestrator (provider success still unverified)
+- [ ] Retention purge schedule (function exists; no schedule created)
