@@ -36,7 +36,8 @@ function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000
   const client = { rpc(name, payload) {
     writes.push({ table: name, method: "rpc", payload });
     const data = name === "p2_claim_brief" ? { status: "claimed", token: "00000000-0000-4000-8000-000000000002" }
-      : name === "p2_commit_brief" ? "00000000-0000-4000-8000-000000000003" : null;
+      : name === "p2_commit_brief" ? "00000000-0000-4000-8000-000000000003"
+      : name === "p4_start_execution" ? { id: "00000000-0000-4000-8000-0000000000e1", replay: false, status: ["avery", "rhea", "nova"].includes(payload.p_agent) ? "running" : "unavailable" } : null;
     return Promise.resolve({ data, error: null });
   }, from(table) {
     reads.push(table);
@@ -45,7 +46,7 @@ function fakeClient(settings = [], business = { id: "00000000-0000-4000-8000-000
       : table === "org_briefs" ? { id: "brief-test" } : table === "org_monitor_keywords" ? [{ keyword: "Test" }] : [];
     const result = { data, error: null };
     const query = { then(resolve) { return Promise.resolve(result).then(resolve); } };
-    ["select", "eq", "or", "is", "in", "order", "limit", "maybeSingle", "single"].forEach(method => query[method] = () => query);
+    ["select", "eq", "or", "is", "in", "not", "gte", "order", "limit", "maybeSingle", "single"].forEach(method => query[method] = () => query);
     ["insert", "update", "delete"].forEach(method => query[method] = payload => { writes.push({ table, method, payload }); return query; });
     return query;
   } };

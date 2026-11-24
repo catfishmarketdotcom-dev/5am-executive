@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { getOrchestrationData } from "./orchestrator.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { getExecutionState } from "./execution-control.functions";
 import { getOrganizationContext, getOrganizationData } from "./organizations.functions";
@@ -32,3 +33,4 @@ export const agentSettingsQuery = () => queryOptions({ queryKey: ["agent_setting
 export const mentionsQuery = (status?: string) => queryOptions({ queryKey: ["mentions", status ?? "all", ...tenantKey()], queryFn: async () => { const rows = (await getOrganizationData({ data: currentTenant() })).mentions; return status ? rows.filter(r => r.status === status) : rows; } });
 export const monitorKeywordsQuery = () => queryOptions({ queryKey: ["monitor_keywords", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).keywords });
 export const knowledgeQuery = () => queryOptions({ queryKey: ["business_knowledge", ...tenantKey()], queryFn: async () => (await getOrganizationData({ data: currentTenant() })).knowledge });
+export const orchestrationQuery = () => queryOptions({ queryKey: ["orchestration", ...tenantKey()], queryFn: () => getOrchestrationData({ data: currentTenant() }), staleTime: 0 });

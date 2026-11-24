@@ -14,6 +14,7 @@ import {
   tasksQuery,
 } from "@/lib/queries";
 import { generateBrief } from "@/lib/briefs.functions";
+import { TeamContributions } from "@/components/team-contributions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/briefing")({
   head: () => pageMeta("Morning Brief — 5AM CEO", "Read your personalized evidence-based executive briefing."),
@@ -122,6 +123,10 @@ function Briefing() {
           </header>
 
           <article className="space-y-10 rounded-sm border border-border bg-surface p-10 shadow-elegant">
+            <Section title="Team contributions">
+              <TeamContributions briefId={brief.id} />
+            </Section>
+
             <Section title="Today's top opportunity">
               <p>{brief.top_opportunity ?? "—"}</p>
             </Section>

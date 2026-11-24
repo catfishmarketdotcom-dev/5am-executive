@@ -4,7 +4,8 @@ import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Pencil, Loader2, Trash2, Plus } from "lucide-react";
 import { tasksQuery } from "@/lib/queries";
-import { resolveAgent, agents } from "@/lib/agents";
+import { resolveAgent, agents, agentById } from "@/lib/agents";
+import { agentRegistry, type AgentKey } from "@/lib/agent-registry";
 import { saveOrganizationRecord, deleteOrganizationRecord } from "@/lib/organization-records";
 import { currentRole, currentUserId, canOperate, canReview, canEditTask } from "@/lib/organization-context";
 import type { Tables } from "@/integrations/supabase/types";
@@ -105,6 +106,7 @@ function Tasks() {
                   <p className="text-xs uppercase tracking-wider text-muted-foreground">
                     {t.due_date ? `Due ${t.due_date}` : "No due date"} · P{t.priority} ·{" "}
                     {owner?.name ?? t.agent ?? "Team"}
+                    {t.delegated_by_agent && t.delegated_to_agent && <> · delegated by {agentById[agentRegistry[t.delegated_by_agent as AgentKey]?.role_id ?? "ceo"]?.name} → {agentById[agentRegistry[t.delegated_to_agent as AgentKey]?.role_id ?? "ceo"]?.name}</>}
                   </p>
                   {t.detail && (
                     <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{t.detail}</p>

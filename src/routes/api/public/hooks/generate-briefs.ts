@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/public/hooks/generate-briefs")({
             const actor = members?.find(m => m.organization_id === p.id && m.role === "owner") ?? members?.find(m => m.organization_id === p.id);
             if (!actor) { skipped++; continue; }
             for (const b of (businesses ?? []).filter(b => b.organization_id === p.id)) {
-              const result = await generateBriefForUser(supabaseAdmin, actor.user_id, { now, organizationId: p.id, businessId: b.id });
+              const result = await generateBriefForUser(supabaseAdmin, actor.user_id, { now, organizationId: p.id, businessId: b.id, trigger: "schedule" });
               if (result.status === "ready") triggered++; else skipped++;
             }
           } catch (e) {

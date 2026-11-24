@@ -14,6 +14,88 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          from_agent: string
+          from_execution_id: string
+          id: string
+          kind: string
+          organization_id: string
+          payload: Json
+          to_agent: string
+          to_execution_id: string | null
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          from_agent: string
+          from_execution_id: string
+          id?: string
+          kind: string
+          organization_id: string
+          payload?: Json
+          to_agent: string
+          to_execution_id?: string | null
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          from_agent?: string
+          from_execution_id?: string
+          id?: string
+          kind?: string
+          organization_id?: string
+          payload?: Json
+          to_agent?: string
+          to_execution_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_events_from_agent_fkey"
+            columns: ["from_agent"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+          {
+            foreignKeyName: "agent_events_from_execution_id_fkey"
+            columns: ["from_execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_events_to_agent_fkey"
+            columns: ["to_agent"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+          {
+            foreignKeyName: "agent_events_to_execution_id_fkey"
+            columns: ["to_execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_execution_attempts: {
         Row: {
           actor_id: string | null
@@ -130,6 +212,166 @@ export type Database = {
         }
         Relationships: []
       }
+      agent_executions: {
+        Row: {
+          agent_key: string
+          brief_id: string | null
+          business_id: string
+          chain: string[]
+          completed_at: string | null
+          depth: number
+          duration_ms: number | null
+          error_code: string | null
+          estimated_cost: number
+          id: string
+          idempotency_key: string | null
+          input_summary: string | null
+          organization_id: string
+          output_summary: string | null
+          parent_execution_id: string | null
+          retry_of: string | null
+          started_at: string
+          status: string
+          trigger_type: string
+          triggered_by: string | null
+        }
+        Insert: {
+          agent_key: string
+          brief_id?: string | null
+          business_id: string
+          chain?: string[]
+          completed_at?: string | null
+          depth?: number
+          duration_ms?: number | null
+          error_code?: string | null
+          estimated_cost?: number
+          id?: string
+          idempotency_key?: string | null
+          input_summary?: string | null
+          organization_id: string
+          output_summary?: string | null
+          parent_execution_id?: string | null
+          retry_of?: string | null
+          started_at?: string
+          status?: string
+          trigger_type: string
+          triggered_by?: string | null
+        }
+        Update: {
+          agent_key?: string
+          brief_id?: string | null
+          business_id?: string
+          chain?: string[]
+          completed_at?: string | null
+          depth?: number
+          duration_ms?: number | null
+          error_code?: string | null
+          estimated_cost?: number
+          id?: string
+          idempotency_key?: string | null
+          input_summary?: string | null
+          organization_id?: string
+          output_summary?: string | null
+          parent_execution_id?: string | null
+          retry_of?: string | null
+          started_at?: string
+          status?: string
+          trigger_type?: string
+          triggered_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_executions_agent_key_fkey"
+            columns: ["agent_key"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+          {
+            foreignKeyName: "agent_executions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_executions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_executions_parent_execution_id_fkey"
+            columns: ["parent_execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_executions_retry_of_fkey"
+            columns: ["retry_of"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_integration_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          event_type: string
+          execution_id: string
+          id: string
+          organization_id: string
+          payload: Json
+          status: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          event_type: string
+          execution_id: string
+          id?: string
+          organization_id: string
+          payload?: Json
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          event_type?: string
+          execution_id?: string
+          id?: string
+          organization_id?: string
+          payload?: Json
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_integration_events_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_integration_events_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_integration_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       agent_logs: {
         Row: {
           action: string
@@ -177,6 +419,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      agent_registry: {
+        Row: {
+          agent_key: string
+          agent_name: string
+          description: string
+          enabled: boolean
+          input_schema: string
+          output_schema: string
+          required_permissions: string[]
+          role: string
+          role_id: string
+          runtime_type: string
+          supported_triggers: string[]
+          version: number
+        }
+        Insert: {
+          agent_key: string
+          agent_name: string
+          description: string
+          enabled?: boolean
+          input_schema: string
+          output_schema: string
+          required_permissions?: string[]
+          role: string
+          role_id: string
+          runtime_type: string
+          supported_triggers?: string[]
+          version?: number
+        }
+        Update: {
+          agent_key?: string
+          agent_name?: string
+          description?: string
+          enabled?: boolean
+          input_schema?: string
+          output_schema?: string
+          required_permissions?: string[]
+          role?: string
+          role_id?: string
+          runtime_type?: string
+          supported_triggers?: string[]
+          version?: number
+        }
+        Relationships: []
       }
       agent_settings: {
         Row: {
@@ -1280,6 +1567,8 @@ export type Database = {
           brief_id: string | null
           business_id: string
           created_at: string
+          delegated_by_agent: string | null
+          delegated_to_agent: string | null
           detail: string | null
           due_date: string | null
           generated_key: string | null
@@ -1288,6 +1577,7 @@ export type Database = {
           manually_modified: boolean
           organization_id: string | null
           priority: number
+          source_execution_id: string | null
           status: string
           title: string
           updated_at: string
@@ -1298,6 +1588,8 @@ export type Database = {
           brief_id?: string | null
           business_id: string
           created_at?: string
+          delegated_by_agent?: string | null
+          delegated_to_agent?: string | null
           detail?: string | null
           due_date?: string | null
           generated_key?: string | null
@@ -1306,6 +1598,7 @@ export type Database = {
           manually_modified?: boolean
           organization_id?: string | null
           priority?: number
+          source_execution_id?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -1316,6 +1609,8 @@ export type Database = {
           brief_id?: string | null
           business_id?: string
           created_at?: string
+          delegated_by_agent?: string | null
+          delegated_to_agent?: string | null
           detail?: string | null
           due_date?: string | null
           generated_key?: string | null
@@ -1324,6 +1619,7 @@ export type Database = {
           manually_modified?: boolean
           organization_id?: string | null
           priority?: number
+          source_execution_id?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -1345,10 +1641,31 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "org_tasks_delegated_by_agent_fkey"
+            columns: ["delegated_by_agent"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+          {
+            foreignKeyName: "org_tasks_delegated_to_agent_fkey"
+            columns: ["delegated_to_agent"]
+            isOneToOne: false
+            referencedRelation: "agent_registry"
+            referencedColumns: ["agent_key"]
+          },
+          {
             foreignKeyName: "org_tasks_organization_fk"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "org_tasks_source_execution_id_fkey"
+            columns: ["source_execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
             referencedColumns: ["id"]
           },
         ]
@@ -1929,6 +2246,54 @@ export type Database = {
       p2_update_organization: {
         Args: { p_data: Json; p_org: string }
         Returns: undefined
+      }
+      p4_agent_paused: {
+        Args: { p_agent: string; p_business: string; p_org: string }
+        Returns: boolean
+      }
+      p4_assert_scope: {
+        Args: { p_business: string; p_org: string }
+        Returns: undefined
+      }
+      p4_delegate_task: {
+        Args: {
+          p_detail?: string
+          p_execution: string
+          p_priority?: number
+          p_task?: string
+          p_title: string
+          p_to_agent: string
+        }
+        Returns: string
+      }
+      p4_enqueue_integration: {
+        Args: { p_execution: string; p_payload?: Json; p_type: string }
+        Returns: string
+      }
+      p4_finish_execution: {
+        Args: {
+          p_brief?: string
+          p_cost?: number
+          p_error?: string
+          p_id: string
+          p_output?: string
+          p_status: string
+        }
+        Returns: undefined
+      }
+      p4_purge_executions: { Args: { p_days?: number }; Returns: number }
+      p4_start_execution: {
+        Args: {
+          p_agent: string
+          p_business: string
+          p_idempotency_key?: string
+          p_input?: string
+          p_org: string
+          p_parent?: string
+          p_retry_of?: string
+          p_trigger: string
+        }
+        Returns: Json
       }
     }
     Enums: {

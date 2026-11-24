@@ -9,6 +9,8 @@ import { businessBrainContext } from "./business-brain";
 import { runScoutWithControl } from "@/lib/scout.server";
 import { businessClock, normalizeSourceUrl, type BriefRunResult } from "./reliability";
 import { claimBrief, commitBrief, releaseBrief } from "./reliability.server";
+import { agentKeys, agentRegistry, keyForRole, outputSchemas } from "./agent-registry";
+import { COST, delegateTask, enqueueIntegration, finishExecution, orchestrate, startExecution } from "./orchestrator.server";
 
 // NOTE: no .min/.max/enum bounds on Output schemas — Gemini rejects or post-hoc
 // fails them. State the limits in the prompt, clamp/normalize in code below.
@@ -52,7 +54,7 @@ const SYSTEM_PROMPT = `You are Avery, Chief Executive. Synthesize only the enabl
 export async function generateBriefForUser(
   supabase: SupabaseClient,
   userId: string,
-  options: { regenerate?: boolean; now?: Date; organizationId: string; businessId: string },
+  options: { regenerate?: boolean; now?: Date; organizationId: string; businessId: string; trigger?: "user" | "schedule" },
 ): Promise<BriefRunResult> {
   const capturedNow = options.now ?? new Date();
   const initialPolicy = await readAgentPolicy(supabase, options.organizationId, options.businessId);
@@ -68,6 +70,14 @@ export async function generateBriefForUser(
   const today = businessClock(profile.timezone ?? "UTC", capturedNow).date;
   const claim = await claimBrief(supabase, userId, business.id, today, options.regenerate ?? false);
   if (claim.status !== "claimed") return claim;
+  // Avery coordinates through the orchestrator; scope, role and pause are re-checked in the database.
+  let avery: Awaited<ReturnType<typeof startExecution>>;
+  try {
+    avery = await startExecution(supabase, { organizationId: options.organizationId, businessId: business.id, trigger: options.trigger ?? "user", idempotencyKey: `brief:${today}:${claim.token}` }, "avery", `Morning brief for ${today}`);
+  } catch (error) { await releaseBrief(supabase, userId, business.id, today, claim.token); throw error; }
+  if (avery.status !== "running") { await releaseBrief(supabase, userId, business.id, today, claim.token); throw new Error("Avery is paused. Enable the CEO agent in Settings to generate a brief."); }
+  const child = { organizationId: options.organizationId, businessId: business.id, trigger: "agent" as const, parentExecutionId: avery.id };
+  const aiCalls = 1;
   try {
   const apiKey = process.env['LOVABLE_API_KEY'];
   if (!apiKey) throw new Error("AI is not configured. Ask the app owner to reconnect AI services.");
@@ -89,10 +99,11 @@ export async function generateBriefForUser(
 
   // Rhea sweeps the live web first so Avery synthesizes real signals, not vibes.
   let scoutOpportunities: Array<{ category: string; title: string; score: number; summary: string; source_url: string }> = [];
-  if (!enabledIds.has("scout")) {
-    const scoutResult = await runScoutWithControl(supabase, userId, business, true);
-    if (!scoutResult.success) throw new Error(scoutResult.error.message);
-    if (scoutResult.status !== "paused") scoutOpportunities = scoutResult.data.opportunities;
+  {
+    const rhea = await orchestrate(supabase, child, "rhea", "Live web signals for the morning brief", () => runScoutWithControl(supabase, userId, business, true),
+      { paused: enabledIds.has("scout"), schema: outputSchemas.rhea, summarize: d => `${d.opportunities.length} qualified signals`, estimateCost: d => COST.searchCall * 4 + (d.findings.length ? COST.aiCall : 0) });
+    if (rhea.result && !rhea.result.success) throw new Error(rhea.result.error.message);
+    if (rhea.result?.success && rhea.result.status !== "paused") scoutOpportunities = rhea.result.data.opportunities;
   }
   const scoutNote = scoutOpportunities.length
     ? `\n\nLive intel from Rhea (Scout) — pulled from the open web in the last 7 days. Weave the strongest ones into the brief and include them in the opportunities list with source_agent="Scout":\n${scoutOpportunities
@@ -105,13 +116,20 @@ export async function generateBriefForUser(
 
   // Nova (Head of Social Intelligence) — recent unhandled mentions from the open web
   let recentMentions: Array<{ platform: string; matched_keyword: string | null; sentiment: string | null; intent: string | null; score: number | null; summary: string | null; snippet: string }> = [];
-  if (!enabledIds.has("social")) {
-    const { data, error } = await supabase.from("org_mentions")
-      .select("platform,matched_keyword,sentiment,intent,score,summary,snippet")
-      .eq("organization_id", options.organizationId).eq("business_id", options.businessId).eq("status", "new").order("score", { ascending: false }).limit(8);
-    if (error) throw new Error("Social signals could not be read. Please retry.");
-    recentMentions = data ?? [];
+  {
+    const nova = await orchestrate(supabase, child, "nova", "Unhandled social mentions for the morning brief", async () => {
+      const { data, error } = await supabase.from("org_mentions")
+        .select("platform,matched_keyword,sentiment,intent,score,summary,snippet")
+        .eq("organization_id", options.organizationId).eq("business_id", options.businessId).eq("status", "new").order("score", { ascending: false }).limit(8);
+      if (error) throw new Error("Social signals could not be read.");
+      const mentions = data ?? [];
+      return { success: true, status: mentions.length ? "success" : "no_results", data: { mentions } } as const;
+    }, { paused: enabledIds.has("social"), schema: outputSchemas.nova, summarize: d => `${d.mentions.length} new mentions supplied from the inbox` });
+    if (nova.result && !nova.result.success) throw new Error("Social signals could not be read. Please retry.");
+    if (nova.result?.success && nova.result.status !== "paused") recentMentions = nova.result.data.mentions;
   }
+  // Agents without an independent runtime are recorded as unavailable (or paused), never simulated.
+  for (const key of agentKeys) if (agentRegistry[key].runtime_type !== "native") await startExecution(supabase, child, key, "Contribution to the morning brief");
   const socialNote =
     recentMentions && recentMentions.length
       ? `\n\nLive social signals from Nova (Head of Social Intelligence) — new mentions still in the inbox. Fold the highest-signal ones into today's brief and flag anything urgent:\n${recentMentions
@@ -187,9 +205,18 @@ Generate today's morning brief. Rules:
     ].slice(0, 6);
   }
   const briefId = await commitBrief(supabase, userId, business.id, today, claim.token, output);
-  return { status: "ready", briefId };
+  await finishExecution(supabase, avery.id, "success", `Brief ready: ${output.todays_three.length} priorities, ${output.tasks.length} tasks`, null, COST.aiCall * aiCalls, briefId);
+  // Explicit delegation of generated tasks to their receiving agent; paused receivers are rejected by the database.
+  const { data: generated } = await supabase.from("org_tasks").select("id,title,agent").eq("organization_id", options.organizationId).eq("business_id", business.id).eq("brief_id", briefId).not("generated_key", "is", null);
+  for (const t of generated ?? []) {
+    const role = activeAssignment(t.agent ?? "", blocked);
+    if (role && role !== "ceo") await delegateTask(supabase, avery.id, keyForRole(role), { title: t.title, existingTaskId: t.id });
+  }
+  await enqueueIntegration(supabase, avery.id, "brief.ready", { brief_id: briefId, business_date: today });
+  return { status: "ready", briefId, executionId: avery.id };
   } catch (error) {
     await releaseBrief(supabase, userId, business.id, today, claim.token);
+    await finishExecution(supabase, avery.id, "failed", error instanceof Error ? error.message.slice(0, 200) : null, "BRIEF_FAILED", COST.aiCall * aiCalls);
     if (error instanceof Error && /^(AI is not configured|Avery|Live search|Add your business|The brief could not)/.test(error.message)) throw error;
     throw new Error("Brief generation failed. No partial brief was saved. Please retry.");
   }

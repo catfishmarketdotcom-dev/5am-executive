@@ -39,5 +39,5 @@ export function normalizeSourceUrl(value: string): string | null {
 }
 
 export type BriefRunResult =
-  | { status: "ready" | "reused"; briefId: string }
+  | { status: "ready" | "reused"; briefId: string; executionId?: string }
   | { status: "in_progress"; retryAt: string };
