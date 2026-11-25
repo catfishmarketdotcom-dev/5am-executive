@@ -506,6 +506,751 @@ export type Database = {
           },
         ]
       }
+      automation_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          created_at: string
+          delivery_id: string | null
+          id: string
+          kind: string
+          message: string
+          organization_id: string | null
+          workflow_id: string | null
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          id?: string
+          kind: string
+          message: string
+          organization_id?: string | null
+          workflow_id?: string | null
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          created_at?: string
+          delivery_id?: string | null
+          id?: string
+          kind?: string
+          message?: string
+          organization_id?: string | null
+          workflow_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_alerts_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "automation_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_alerts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_alerts_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_platform_workflow_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_alerts_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_cleanup_log: {
+        Row: {
+          deleted: Json
+          id: string
+          protected: Json
+          ran_at: string
+        }
+        Insert: {
+          deleted?: Json
+          id?: string
+          protected?: Json
+          ran_at?: string
+        }
+        Update: {
+          deleted?: Json
+          id?: string
+          protected?: Json
+          ran_at?: string
+        }
+        Relationships: []
+      }
+      automation_control: {
+        Row: {
+          dispatch_mode: string
+          id: boolean
+          updated_at: string
+          updated_reason: string | null
+        }
+        Insert: {
+          dispatch_mode?: string
+          id?: boolean
+          updated_at?: string
+          updated_reason?: string | null
+        }
+        Update: {
+          dispatch_mode?: string
+          id?: boolean
+          updated_at?: string
+          updated_reason?: string | null
+        }
+        Relationships: []
+      }
+      automation_deliveries: {
+        Row: {
+          attempt_count: number
+          business_id: string
+          completed_at: string | null
+          created_at: string
+          delivery_generation: string
+          event_id: string
+          id: string
+          is_test: boolean
+          last_error: string | null
+          last_status_code: number | null
+          lease_token: string | null
+          legacy_id: string | null
+          locked_until: string | null
+          max_attempts: number
+          next_attempt_at: string
+          organization_id: string
+          provider: string
+          provider_reference: string | null
+          replay_token: string | null
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          result: Json | null
+          started_at: string | null
+          status: string
+          workflow_id: string
+        }
+        Insert: {
+          attempt_count?: number
+          business_id: string
+          completed_at?: string | null
+          created_at?: string
+          delivery_generation?: string
+          event_id: string
+          id?: string
+          is_test?: boolean
+          last_error?: string | null
+          last_status_code?: number | null
+          lease_token?: string | null
+          legacy_id?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          organization_id: string
+          provider: string
+          provider_reference?: string | null
+          replay_token?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          workflow_id: string
+        }
+        Update: {
+          attempt_count?: number
+          business_id?: string
+          completed_at?: string | null
+          created_at?: string
+          delivery_generation?: string
+          event_id?: string
+          id?: string
+          is_test?: boolean
+          last_error?: string | null
+          last_status_code?: number | null
+          lease_token?: string | null
+          legacy_id?: string | null
+          locked_until?: string | null
+          max_attempts?: number
+          next_attempt_at?: string
+          organization_id?: string
+          provider?: string
+          provider_reference?: string | null
+          replay_token?: string | null
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_deliveries_business_id_organization_id_fkey"
+            columns: ["business_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "automation_deliveries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "automation_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_deliveries_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_deliveries_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_platform_workflow_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_deliveries_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_delivery_attempts: {
+        Row: {
+          attempt_number: number
+          attempted_at: string
+          delivery_id: string
+          destination: string | null
+          duration_ms: number | null
+          event_id: string
+          failure_category: string | null
+          http_status: number | null
+          id: string
+          initiated_by: string | null
+          organization_id: string
+          outcome: string
+          provider: string
+          response_summary: string | null
+          retry_decision: string
+          signing_key_id: string | null
+          source: string
+        }
+        Insert: {
+          attempt_number: number
+          attempted_at?: string
+          delivery_id: string
+          destination?: string | null
+          duration_ms?: number | null
+          event_id: string
+          failure_category?: string | null
+          http_status?: number | null
+          id?: string
+          initiated_by?: string | null
+          organization_id: string
+          outcome: string
+          provider: string
+          response_summary?: string | null
+          retry_decision: string
+          signing_key_id?: string | null
+          source?: string
+        }
+        Update: {
+          attempt_number?: number
+          attempted_at?: string
+          delivery_id?: string
+          destination?: string | null
+          duration_ms?: number | null
+          event_id?: string
+          failure_category?: string | null
+          http_status?: number | null
+          id?: string
+          initiated_by?: string | null
+          organization_id?: string
+          outcome?: string
+          provider?: string
+          response_summary?: string | null
+          retry_decision?: string
+          signing_key_id?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_delivery_attempts_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "automation_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_delivery_attempts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "automation_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_events: {
+        Row: {
+          business_id: string
+          created_at: string
+          event_type: string
+          execution_id: string | null
+          id: string
+          idempotency_key: string
+          initiating_user_id: string | null
+          legacy_id: string | null
+          legacy_table: string | null
+          organization_id: string
+          payload: Json
+          record_id: string | null
+          record_type: string | null
+          routed_at: string | null
+          source: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          event_type: string
+          execution_id?: string | null
+          id?: string
+          idempotency_key: string
+          initiating_user_id?: string | null
+          legacy_id?: string | null
+          legacy_table?: string | null
+          organization_id: string
+          payload?: Json
+          record_id?: string | null
+          record_type?: string | null
+          routed_at?: string | null
+          source: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          event_type?: string
+          execution_id?: string | null
+          id?: string
+          idempotency_key?: string
+          initiating_user_id?: string | null
+          legacy_id?: string | null
+          legacy_table?: string | null
+          organization_id?: string
+          payload?: Json
+          record_id?: string | null
+          record_type?: string | null
+          routed_at?: string | null
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_events_business_id_organization_id_fkey"
+            columns: ["business_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "automation_events_execution_id_fkey"
+            columns: ["execution_id"]
+            isOneToOne: false
+            referencedRelation: "agent_executions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_idempotency_keys: {
+        Row: {
+          action: string
+          completed_at: string | null
+          created_at: string
+          credential_id: string
+          expires_at: string
+          id: string
+          idem_key: string
+          organization_id: string
+          request_fingerprint: string
+          resource_id: string | null
+          resource_type: string | null
+          response_body: Json | null
+          response_status: number | null
+          status: string
+        }
+        Insert: {
+          action: string
+          completed_at?: string | null
+          created_at?: string
+          credential_id: string
+          expires_at?: string
+          id?: string
+          idem_key: string
+          organization_id: string
+          request_fingerprint: string
+          resource_id?: string | null
+          resource_type?: string | null
+          response_body?: Json | null
+          response_status?: number | null
+          status?: string
+        }
+        Update: {
+          action?: string
+          completed_at?: string | null
+          created_at?: string
+          credential_id?: string
+          expires_at?: string
+          id?: string
+          idem_key?: string
+          organization_id?: string
+          request_fingerprint?: string
+          resource_id?: string | null
+          resource_type?: string | null
+          response_body?: Json | null
+          response_status?: number | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_idempotency_keys_credential_id_fkey"
+            columns: ["credential_id"]
+            isOneToOne: false
+            referencedRelation: "n8n_service_credentials"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_idempotency_keys_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_recovery_audit: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          delivery_id: string
+          id: string
+          note: string | null
+          organization_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          delivery_id: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          delivery_id?: string
+          id?: string
+          note?: string | null
+          organization_id?: string | null
+        }
+        Relationships: []
+      }
+      automation_retention_policy: {
+        Row: {
+          record_kind: string
+          retain_days: number
+          updated_at: string
+        }
+        Insert: {
+          record_kind: string
+          retain_days: number
+          updated_at?: string
+        }
+        Update: {
+          record_kind?: string
+          retain_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      automation_workflow_run_steps: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          id: string
+          input_summary: string | null
+          organization_id: string
+          outcome: string
+          resource_ref: string | null
+          run_id: string
+          step_index: number
+          step_kind: string
+          step_type: string
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          input_summary?: string | null
+          organization_id: string
+          outcome: string
+          resource_ref?: string | null
+          run_id: string
+          step_index: number
+          step_kind: string
+          step_type: string
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          input_summary?: string | null
+          organization_id?: string
+          outcome?: string
+          resource_ref?: string | null
+          run_id?: string
+          step_index?: number
+          step_kind?: string
+          step_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workflow_run_steps_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflow_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_workflow_runs: {
+        Row: {
+          business_id: string
+          completed_at: string | null
+          error: string | null
+          event_id: string
+          id: string
+          organization_id: string
+          skip_reason: string | null
+          started_at: string
+          status: string
+          workflow_id: string
+          workflow_version: number
+        }
+        Insert: {
+          business_id: string
+          completed_at?: string | null
+          error?: string | null
+          event_id: string
+          id?: string
+          organization_id: string
+          skip_reason?: string | null
+          started_at?: string
+          status?: string
+          workflow_id: string
+          workflow_version: number
+        }
+        Update: {
+          business_id?: string
+          completed_at?: string | null
+          error?: string | null
+          event_id?: string
+          id?: string
+          organization_id?: string
+          skip_reason?: string | null
+          started_at?: string
+          status?: string
+          workflow_id?: string
+          workflow_version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workflow_runs_business_id_organization_id_fkey"
+            columns: ["business_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_runs_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "automation_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_runs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_platform_workflow_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_runs_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_workflow_versions: {
+        Row: {
+          change_note: string | null
+          changed_by: string | null
+          created_at: string
+          definition: Json
+          id: string
+          version: number
+          workflow_id: string
+        }
+        Insert: {
+          change_note?: string | null
+          changed_by?: string | null
+          created_at?: string
+          definition: Json
+          id?: string
+          version: number
+          workflow_id: string
+        }
+        Update: {
+          change_note?: string | null
+          changed_by?: string | null
+          created_at?: string
+          definition?: Json
+          id?: string
+          version?: number
+          workflow_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workflow_versions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_platform_workflow_directory"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_workflow_versions_workflow_id_fkey"
+            columns: ["workflow_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workflows"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_workflows: {
+        Row: {
+          actions: Json
+          business_id: string | null
+          conditions: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          enabled: boolean
+          id: string
+          legacy_workflow_key: string | null
+          name: string
+          organization_id: string | null
+          owner_kind: string
+          provider: string
+          provider_config: Json
+          trigger_event: string
+          updated_at: string
+          updated_by: string | null
+          version: number
+          workflow_key: string
+        }
+        Insert: {
+          actions?: Json
+          business_id?: string | null
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          legacy_workflow_key?: string | null
+          name: string
+          organization_id?: string | null
+          owner_kind: string
+          provider?: string
+          provider_config?: Json
+          trigger_event: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          workflow_key: string
+        }
+        Update: {
+          actions?: Json
+          business_id?: string | null
+          conditions?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          legacy_workflow_key?: string | null
+          name?: string
+          organization_id?: string | null
+          owner_kind?: string
+          provider?: string
+          provider_config?: Json
+          trigger_event?: string
+          updated_at?: string
+          updated_by?: string | null
+          version?: number
+          workflow_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workflows_business_id_organization_id_fkey"
+            columns: ["business_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "org_businesses"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "automation_workflows_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brief_execution_claims: {
         Row: {
           business_date: string
@@ -2383,7 +3128,27 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      automation_platform_workflow_directory: {
+        Row: {
+          enabled: boolean | null
+          id: string | null
+          name: string | null
+          trigger_event: string | null
+        }
+        Insert: {
+          enabled?: boolean | null
+          id?: string | null
+          name?: string | null
+          trigger_event?: string | null
+        }
+        Update: {
+          enabled?: boolean | null
+          id?: string | null
+          name?: string | null
+          trigger_event?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {

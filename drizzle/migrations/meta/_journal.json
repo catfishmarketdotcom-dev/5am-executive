@@ -99,6 +99,13 @@
       "when": 1795542923088,
       "tag": "0013_p5_central_n8n_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795605634531,
+      "tag": "0014_p56_canonical_automation_tables",
+      "breakpoints": true
     }
   ]
 }

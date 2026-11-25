@@ -54,4 +54,4 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [ ] Connect central n8n (blocked: needs n8n connection) and verify live Morning Brief delivery + n8n-originated task callback
 - [ ] Clean up P5 test fixtures (needs authorisation)
 
-- [ ] P5.6 native automation remediation — revised plan awaiting approval (no migrations yet)
+- [ ] P5.6 native automation remediation — in progress: 0014 tables + signing done; RPCs, dispatcher, API idempotency, UI, cut-over remain
