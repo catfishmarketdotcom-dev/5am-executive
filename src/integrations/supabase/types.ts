@@ -613,6 +613,68 @@ export type Database = {
         }
         Relationships: []
       }
+      automation_cutover_snapshot_rows: {
+        Row: {
+          row_data: Json
+          row_sha256: string
+          snapshot_id: string
+          source_id: string
+          source_table: string
+        }
+        Insert: {
+          row_data: Json
+          row_sha256: string
+          snapshot_id: string
+          source_id: string
+          source_table: string
+        }
+        Update: {
+          row_data?: Json
+          row_sha256?: string
+          snapshot_id?: string
+          source_id?: string
+          source_table?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_cutover_snapshot_rows_snapshot_id_fkey"
+            columns: ["snapshot_id"]
+            isOneToOne: false
+            referencedRelation: "automation_cutover_snapshots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_cutover_snapshots: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          table_counts: Json
+          table_fingerprints: Json
+          verification: Json | null
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label: string
+          table_counts?: Json
+          table_fingerprints?: Json
+          verification?: Json | null
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          table_counts?: Json
+          table_fingerprints?: Json
+          verification?: Json | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       automation_deliveries: {
         Row: {
           attempt_count: number
