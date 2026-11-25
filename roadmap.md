@@ -53,3 +53,5 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [x] Workflow registry, durable event outbox, dispatcher with backoff/dead-letter, scoped inbound API, Super Admin screen, contracts and report
 - [ ] Connect central n8n (blocked: needs n8n connection) and verify live Morning Brief delivery + n8n-originated task callback
 - [ ] Clean up P5 test fixtures (needs authorisation)
+
+- [ ] P5.6 native automation remediation — revised plan awaiting approval (no migrations yet)
