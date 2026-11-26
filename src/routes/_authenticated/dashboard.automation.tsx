@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getAutomationOverview, testN8n, upsertWorkflow, setWorkflowEnabled, testWorkflow, dispatchNow, requeueDelivery, issueCredential, revokeCredential } from "@/lib/n8n.functions";
 import { serviceScopes } from "@/lib/n8n";
 import { currentTenant } from "@/lib/organization-context";
+import { AutomationRecovery } from '@/components/automation-recovery';
 
 export const Route = createFileRoute("/_authenticated/dashboard/automation")({
   head: () => pageMeta("Automation — 5AM CEO", "Platform administration for central n8n workflows, deliveries and service credentials."),
@@ -56,7 +57,9 @@ function Automation() {
       </header>
 
       <Tabs defaultValue="workflows">
-        <TabsList><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="runs">Executions</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="creds">Credentials</TabsTrigger><TabsTrigger value="audit">Inbound audit</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap justify-start"><TabsTrigger value="workflows">Workflows</TabsTrigger><TabsTrigger value="runs">Executions</TabsTrigger><TabsTrigger value="events">Events</TabsTrigger><TabsTrigger value="creds">Credentials</TabsTrigger><TabsTrigger value="audit">Inbound audit</TabsTrigger><TabsTrigger value="recovery">Recovery</TabsTrigger></TabsList>
+
+        <TabsContent value="recovery">{tenant ? <AutomationRecovery key={`${tenant.organizationId}:${tenant.businessId}`} /> : <p className="text-sm text-muted-foreground">Select an organisation and business.</p>}</TabsContent>
 
         <TabsContent value="workflows" className="space-y-3">
           {d.catalog.map(c => {

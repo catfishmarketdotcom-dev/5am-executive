@@ -19,3 +19,6 @@
 - Every agent run goes through the native orchestrator (`p4_start_execution`/`p4_finish_execution`); the database registry decides runtime availability, so unimplemented agents are recorded as unavailable and never simulated.
 - Delegation and integration events are written only through scoped RPCs that enforce receiver pause, delegate permission and loop/depth limits; n8n may consume the outbox but must not own agent reasoning.
 - n8n integration events are captured by database triggers into a durable outbox and delivered only by the leased dispatcher; inbound `/api/v1` calls take organisation scope solely from hashed service credentials, because n8n variables are never proof of identity.
+- Keep hold-stage automation SQL outside migration discovery and exercise it only on loopback PostgreSQL; legacy sender fencing requires a separate approved activation because changing the live claimer would violate the cutover hold.
+- Treat expired outbound leases as unknown outcomes, never automatically reclaim them; recovery requires receiver evidence because a timed-out request may have succeeded remotely.
+- Commit inbound side effects and their idempotent response in one database transaction; a lease around separate HTTP writes cannot guarantee crash-safe deduplication.

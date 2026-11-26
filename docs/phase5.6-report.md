@@ -25,3 +25,13 @@ cut-over steps A–G (pause schedule, drain, fence, backfill, reconcile, resume)
 dead-letter/retention tests.
 
 ## Acceptance: NOT ACCEPTED (in progress)
+
+## Hold-stage update — 26 November 2026
+
+The owner explicitly refused cutover and authorised non-disruptive development/testing only.
+See `docs/phase5.6-hold-safety-report.md` for the complete changed-file list, tests, corrected event mapping,
+read-only restoration/fingerprint results, failed-test corrections, remaining risks and acceptance matrix.
+Candidate SQL lives in `docs/automation/`, NOT in migration discovery; no migration, production data write,
+live sender change, schedule change, legacy trigger change or deployment was performed during this stage.
+The signed adapter, transactional inbound handler, recovery controls and deterministic single-action runner
+are developed but are not connected to production automation. P5.6 remains **NOT ACCEPTED**.

@@ -1,6 +1,8 @@
 # P5.6 Final Pre-Cutover Report
 
-Date: 2026-11-25 · Status: **AWAITING OWNER APPROVAL FOR CUTOVER** · P5.6 **NOT ACCEPTED**
+Date: 2026-11-25 · Status: **HOLD — cutover not authorised** · P5.6 **NOT ACCEPTED**
+
+Superseded safety evidence: `docs/phase5.6-hold-safety-report.md` (2026-11-26). Do not use this earlier report as cutover permission.
 
 Scope approved and done: backup, restoration test, fingerprints, rollback rehearsal, reconciliation dry-run.
 Not done (not approved): live sender pause, schedule/trigger changes, queue switch, cutover. Control mode is still `legacy`. The new automation tables still hold 0 records.
@@ -26,7 +28,7 @@ Records were rebuilt from the backup alone into scratch tables, then compared fi
 - Events: 7 legacy (5 n8n + 2 P4) → 7 mapped, 0 duplicates. Each keeps its legacy table and legacy ID.
 - Deliveries: 4 → 4 mapped, 0 field mismatches (event link, retry count, last error, next attempt, created and completed times), 0 orphans.
 - Retry semantics: the 2 failed deliveries stay `failed`. They keep retries=1, the error "simulated n8n outage" and their scheduled next attempt. They are not turned into new events or set to `dead`.
-- 5 n8n events: 2 have 2 deliveries each (1 failed, 1 queued). 1 (`brief.generated`, not routed) has no delivery. The remaining one is linked through the other events (see the per-event list in the rehearsal output; all deliveries match an existing event).
+- Correction, verified 2026-11-26: each of four `task.created` events has exactly one delivery (two failed, two queued). The fifth `brief.generated` event is unrouted and has no delivery. The earlier two-events/two-deliveries statement was incorrect; exact IDs are in the hold-stage report.
 - Unclear outcomes (started, never completed): 0 at present. During a cutover, any such delivery is marked `outcome_unknown`. It is **never resent automatically**. It is checked with the receiver using its idempotency key or provider reference, then confirmed or released by an admin.
 
 ## Rollback rehearsal
@@ -43,4 +45,4 @@ New-table copies were marked `superseded` (4/4), not deleted. Legacy delivery re
 5. Not yet built: signed dispatcher, inbound idempotency endpoints, admin interface, retention jobs, live acceptance tests.
 
 ## Decision requested
-Approve the live cutover (pause schedule → drain → fence → fresh backup → migrate → reconcile → resume), or hold.
+Owner decision: HOLD. Continue isolated development and tests only. No cutover approval is requested while remaining safety gates are open.

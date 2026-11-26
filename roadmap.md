@@ -54,4 +54,17 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [ ] Connect central n8n (blocked: needs n8n connection) and verify live Morning Brief delivery + n8n-originated task callback
 - [ ] Clean up P5 test fixtures (needs authorisation)
 
-- [ ] P5.6 native automation remediation — in progress: 0014 tables + signing done; RPCs, dispatcher, API idempotency, UI, cut-over remain
+- [ ] P5.6 native automation remediation — candidates developed and tested in isolation; production activation and full acceptance remain on HOLD
+
+## P5.6 — HOLD: non-disruptive safety development (2026-11-26)
+- [x] Atomic sender exclusion and genuine concurrent-load tests, including 600-second lease/clock-shifted expiry and late completion
+- [x] Signed outbound adapter and durable inbound idempotency candidates, isolated from legacy sender
+- [x] Recovery controls and database replay, tenant isolation and protected cleanup tests
+- [x] Verify exact historical event/delivery mapping and explicit held disposition of all four deliveries
+- [x] Runbook, evidence report and fresh-backup procedure — docs/phase5.6-hold-safety-report.md
+- [ ] Signed-in recovery UI verification — blocked: requester has no matching app account; requires authorised session
+- [ ] Real signed receiver/callback verification — blocked: n8n and signing credentials not configured
+- [ ] Fresh fenced snapshot, complete migration replay and post-send rollback verification — blocked by HOLD; not inferred from laboratory passes
+- [ ] Live cutover — NOT AUTHORISED; no sender, schedule, legacy trigger or production queue changes
+
+P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates precede a separate owner approval.
