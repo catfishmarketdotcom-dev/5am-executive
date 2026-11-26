@@ -68,3 +68,10 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [ ] Live cutover — NOT AUTHORISED; no sender, schedule, legacy trigger or production queue changes
 
 P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates precede a separate owner approval.
+
+## P5.6 — Controlled live verification: baseline gate (2026-11-26)
+- [x] Read-only baseline: 15/15 snapshot rows match; historical mapping, sender/triggers/schedules unchanged
+- [ ] Isolation readiness — blocked: separate hosted environment, dedicated receiver and test credentials not verified; no production test organisation created
+- [x] Present baseline and isolation results before any further probes — docs/phase5.6-live-baseline-isolation-report.md; stopped at this gate
+- [ ] Subsequent isolated live probes — blocked until baseline review and verified separate test infrastructure; legacy remains sole production sender
+- [ ] Final operational rollback/reconciliation — requires counts, history, ownership and pending-retry comparisons; cutover needs separate explicit approval

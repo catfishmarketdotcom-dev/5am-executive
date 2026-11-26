@@ -5,7 +5,8 @@ This is a preparation document. **Do not execute activation steps without a sepa
 ## Before requesting any approval
 
 1. Run the isolated regression suite and keep results with exact candidate source revision. Repeat after any candidate SQL changes.
-2. Connect and verify the real receiver, signing keys and connector header forwarding without using historical deliveries. Exercise receiver transactional receipt storage, accepted-then-timeout, duplicate callback and late-success cases.
+2. Establish and verify a separately hosted test environment before any candidate DDL or live probe. Use dedicated synthetic organisations/businesses, queues/workflows, test credentials and a dedicated test receiver. Do not link credentials to the production project or use production queues/receivers/historical deliveries. Keep the legacy sender as the sole production sender, without dispatch-mode, trigger, schedule or configuration changes. Present the baseline/isolation results before further probes; see `../phase5.6-live-baseline-isolation-report.md`.
+   In that isolated environment only, verify signing/header forwarding, transactional receiver receipts and inbound idempotency. Test both receiver-processed/acknowledgement-lost and receiver-never-processed outcomes: neither permits blind automatic resend. Retention/cleanup uses only synthetic records in isolated test organisations. Stop immediately if a probe touches production operational data or alters existing sender behaviour; report evidence before further actions.
 3. Verify signed-in recovery UI as a real authorised user and denial as a different organisation/member/viewer. Current preview sign-in could not match the requester; do not label UI accepted from a signed-out check.
 4. Replay the full baseline/migration history on an isolated full application database. The current laboratory uses real queue migrations but minimal earlier tenancy fixtures.
 5. Expand/verify supported native actions and workflow-edit permissions if the approved P5.6 scope requires them; do not silently treat the single create-task runner as the complete action registry.
@@ -41,5 +42,6 @@ No permanent deletion, dismissal or replay has been authorised. Future replay re
 - Canonical pending rows with no attempted remote work can be returned to legacy ownership only after exact scope/link/status reconciliation. Canonical-delivered and unknown rows cannot.
 - Restore original sender code and schedule, but keep necessary duplicate-suppression fence/manifest until the receiving system and reconciliation prove rollback safe. Archive compatibility copies; never delete/overwrite historical records to manufacture a clean rollback.
 - **A full post-send rollback has not been performed in production.** Current rehearsal demonstrates candidate suppression and source preservation, not recovery from every receiver outcome.
+- **Operational rollback acceptance:** isolated rehearsal must compare queue counts and IDs, complete delivery/attempt history, sender ownership and suppression/disposition evidence, pending retries and next-attempt timestamps. Verify receiver-side effects and ambiguous outcomes. Dispatch-mode restoration alone is not acceptance; no fixed recovery-time promise is established by current evidence.
 
 P5.6 remains **NOT ACCEPTED**. This runbook is not cutover approval.
