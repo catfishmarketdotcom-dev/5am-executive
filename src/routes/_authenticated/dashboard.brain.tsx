@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Brain, Link2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DiscoveryPanel } from "@/components/discovery-panel";
 import type { getOrganizationData } from "@/lib/organizations.functions";
 import { pageMeta } from "@/lib/page-meta";
 import { businessQuery, knowledgeQuery } from "@/lib/queries";
@@ -33,6 +34,7 @@ function BrainPage() {
   return <div className="mx-auto max-w-4xl space-y-10">
     <header className="border-b border-border pb-6"><p className="flex items-center gap-2 text-xs uppercase tracking-wider text-gold"><Brain className="h-4 w-4" />Business Brain</p><h1 className="mt-2 font-display text-4xl">{business.name}</h1><p className="mt-2 text-sm text-muted-foreground">Every agent reads only this business's brain when working on it.</p></header>
     <BrainForm key={business.id} business={business} />
+    <DiscoveryPanel key={`d-${business.id}`} />
     <Knowledge />
   </div>;
 }
