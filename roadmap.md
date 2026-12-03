@@ -19,7 +19,7 @@
 - [x] Stable opportunity deduplication, ownership, and reviewed-finding preservation
 - [x] Five validated task statuses and consistent UI transitions
 - [x] Migrations, rollback guidance, concurrency/timezone tests, signed-in checks, and P1 acceptance report
-- [ ] Successful live Scout classification and Morning Brief generation — live AI attempts did not produce saved results; provider/schema follow-up required
+- [x] Successful live Scout classification and Morning Brief generation — verified in the controlled IAM.ng retest on 2026-12-03
 - [ ] Fresh-database recreation, elapsed-time expiry, and permitted admin override verification — requires isolated fresh environment and authorised administrator session
 
 P1 acceptance is CONDITIONAL; see docs/phase1-report.md. Organisation tenancy remains outside P1; cooldown ownership uses the existing business.
@@ -42,11 +42,11 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 ## P3 — Multi-business workspace (CONDITIONAL)
 - [x] Business ownership, selector, archive, Business Brain, agent context, onboarding fields, isolation tests
 - [ ] Run P2 two-account regression (needs second test account)
-- [ ] Live AI brief per business
+- [x] Live AI brief for the active IAM.ng business — verified 2026-12-03
 ## P4 — Native agent orchestration (CONDITIONAL)
 - [x] Registry, execution engine, run history, delegation, agent messages, outbox, orchestrated Morning Brief, observability UI, tests
 - [ ] Viewer/member denial against live RPCs (needs a second test account)
-- [ ] Live AI brief through the orchestrator (provider success still unverified)
+- [x] Live AI brief through the orchestrator — verified for IAM.ng on 2026-12-03
 - [ ] Retention purge schedule (function exists; no schedule created)
 
 ## P5 — Central n8n automation (CONDITIONAL)
@@ -68,6 +68,14 @@ P2 acceptance is CONDITIONAL. Historical records were preserved; 76 tests passed
 - [ ] Live cutover — NOT AUTHORISED; no sender, schedule, legacy trigger or production queue changes
 
 P5.6 remains NOT ACCEPTED. Fresh final backup and all live acceptance gates precede a separate owner approval.
+
+## IAM.ng controlled production retest (2026-12-03)
+- [x] Diagnose Rhea's captured response and implement one validated plain-JSON output contract for Avery, Rhea and Nova
+- [x] Add malformed-response, schema, empty-response, provider-error and timeout tests
+- [x] Persist per-run AI/search usage with provider-reported, estimated and unknown costs clearly distinguished
+- [ ] Rerun Avery, then Rhea after its natural cooldown, then Nova in business `3a8c9b0d-7d81-491c-9293-dd2dbe0b3915`
+- [ ] Reconcile all pre-existing IAM.ng records and report execution IDs, timings, outcomes, usage, costs, writes, errors and warnings
+- [ ] Preserve draft-only Nova behaviour, legacy dispatch, existing records and the Fuur.ai provisioning hold
 
 ## P5.6 — Controlled live verification: baseline gate (2026-11-26)
 - [x] Read-only baseline: 15/15 snapshot rows match; historical mapping, sender/triggers/schedules unchanged

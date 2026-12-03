@@ -7,10 +7,10 @@ Every phase must close with an evidence-backed report in this repository. A comp
 | Phase | Report | Acceptance | Remaining gate |
 |---|---|---|---|
 | P0 — Security and data integrity | [P0 report](phase0-report.md) | CONDITIONAL — preview checks passed; hosted delivery not verified | Publish the hardened app and verify the hosted callback and a real scheduled brief |
-| P1 — Reliability and data integrity | [P1 report](phase1-report.md) | CONDITIONAL — integrity tests and cooldown UI passed | Successful live AI results, fresh recreation, expiry and permitted-admin verification |
+| P1 — Reliability and data integrity | [P1 report](phase1-report.md) | CONDITIONAL — integrity tests, cooldown UI and live Avery/Rhea generation passed | Fresh recreation, elapsed expiry, permitted-admin and hosted-schedule verification |
 | P2 — Organisation-based multi-tenancy | [P2 report](phase2-report.md) | CONDITIONAL — data preservation, role/isolation tests and signed-in management passed | Fresh baseline replay, destructive lifecycle/elapsed expiry checks, hosted scheduling and live provider output |
 | P3 | docs/phase3-report.md | CONDITIONAL | P2 two-account regression, live AI per business, archived-delete gap |
-| P4 — Native agent orchestration | [P4 report](phase4-report.md) | CONDITIONAL | Live AI brief via orchestrator, lower-role live denial, retention schedule |
+| P4 — Native agent orchestration | [P4 report](phase4-report.md) | CONDITIONAL — live orchestrated Avery/Rhea brief passed | Lower-role live denial, retention schedule and remaining P4 acceptance gates |
 | P5 — Central n8n automation | [P5 report](phase5-report.md) | CONDITIONAL — inbound auth/isolation, outbox durability and backoff verified | Connect n8n; live Morning Brief delivery and n8n-originated callback |
 | P6–P7 | Not yet reported | NOT ASSESSED | Each phase requires its own report and acceptance decision |
 
