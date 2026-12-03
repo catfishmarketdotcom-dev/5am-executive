@@ -60,13 +60,21 @@ The controlled actions were executed through the signed-in preview using the MAI
 - Dispatch mode remained `legacy`; no external communication occurred.
 - Rhea's standalone cooldown was preserved until `2026-12-03 13:08:21.998484 UTC`.
 
-## Controlled run 2 — standalone Rhea
+## Controlled run 2 — standalone Rhea: PASS
 
-Pending natural cooldown expiry and execution.
+- Execution `dfe9524b-0f27-41e0-a894-551acdb647fb`; started 2026-12-03 13:08:26.458 UTC, completed 13:08:52.059 UTC; 25,601 ms; status `success`.
+- Ran only after the natural cooldown expired (13:08:21.998 UTC); no cooldown reset or override.
+- Generated records: 0 new findings; 3 existing unreviewed findings refreshed (no reviewed/edited finding changed).
+- AI: 1 call, 1,852 input + 2,689 output tokens; **0.045891 credits** actual gateway cost.
+- Search: 4 requests / 16 results; **search cost unknown** (provider returned no per-request charge).
 
-## Controlled run 3 — Nova
+## Controlled run 3 — Nova: PASS
 
-Pending successful completion and reconciliation of Rhea. Drafts only; no public replies.
+- Execution `25ed1a8e-3c1a-43bc-b43d-525f4b75f6da`; started 2026-12-03 13:09:22.403 UTC, completed 13:10:14.384 UTC; 51,981 ms; status `success`.
+- Generated records: 9 new classified mentions, each with a draft reply only. Existing 19 mentions and the 2 pre-existing drafts were not modified.
+- AI: 1 call, 1,153 input + 4,009 output tokens; **0.063594 credits** actual gateway cost.
+- Search: 3 requests / 9 results; **search cost unknown**.
+- 0 replies published; no external communication.
 
 ## Failed checks and disposition
 
@@ -100,4 +108,39 @@ No hosted schedules, triggers, workflows, receivers, sender configuration or aut
 
 ## Final reconciliation and acceptance
 
-Pending completion of all three approved runs.
+### Run summary
+
+| Agent | Execution ID | Started (UTC) | Duration | Outcome | AI tokens in/out | AI credits | Search req/results |
+|---|---|---|---|---|---|---|---|
+| Avery (incl. delegated Rhea + Nova read) | `bee06b44-e48e-4e1d-a23b-a38b494d84f1` | 12:53:21.674 | 61,143 ms | success — brief `8a13bd85-0377-405c-ab4a-8040ff4cb56d`, 3 sourced opportunities, 4 proposed tasks | 3,310 / 4,680 | 0.080130 | 4 / 16 |
+| Rhea (standalone) | `dfe9524b-0f27-41e0-a894-551acdb647fb` | 13:08:26.458 | 25,601 ms | success — 0 new, 3 refreshed | 1,852 / 2,689 | 0.045891 | 4 / 16 |
+| Nova | `25ed1a8e-3c1a-43bc-b43d-525f4b75f6da` | 13:09:22.403 | 51,981 ms | success — 9 new mentions, drafts only | 1,153 / 4,009 | 0.063594 | 3 / 9 |
+
+- Retest AI total: **0.189615 credits** (actual). Including the earlier failed Avery attempt (0.045735), observed AI total: **0.235350 credits**.
+- Search total: 11 requests / 41 results; **cost unknown** — Firecrawl did not report per-request charges. Provider-level accounting remains outstanding.
+
+### Before/after preservation
+
+| Record | Before | After | Preserved |
+|---|---|---|---|
+| Mentions | 19 | 28 (19 original + 9 new) | Yes — originals unchanged |
+| Existing drafts | 2 | 2 unchanged (+9 drafts on new mentions only) | Yes |
+| Manually edited task | 1 | unchanged (+4 Avery-proposed tasks) | Yes |
+| Monitoring keywords | 1 | 1 | Yes |
+| Business / Business Brain | fingerprint | identical fingerprint | Yes |
+| Findings | 0 | 3 | Additive only |
+
+- No records deleted, reset or overwritten.
+
+### Tests and build
+
+- 104 passed, 0 failed, 217 assertions across 9 files; preview build OK.
+
+### External effects and boundaries
+
+- 0 public replies, 0 external deliveries, 0 service credentials, no webhooks or automations activated.
+- Production dispatch remains `legacy`. Fuur.ai has not been provisioned. **P5.6 remains NOT ACCEPTED.**
+
+### Acceptance
+
+Controlled IAM.ng production retest: **PASS** (acknowledged by the founder). Cost visibility: AI measured; search cost unknown.
