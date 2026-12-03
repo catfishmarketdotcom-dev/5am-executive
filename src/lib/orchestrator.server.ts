@@ -7,7 +7,14 @@ import { executionFailure, type ExecutionResult } from "./execution";
 export type ExecutionContext = { organizationId: string; businessId: string; trigger: Trigger; parentExecutionId?: string; retryOf?: string; idempotencyKey?: string };
 type Started = { id: string; replay: boolean; status: ExecutionStatus; error_code?: string | null };
 
+/** Marks this business's runs with no outcome after the lease window as unknown (never retried). */
+export async function reconcileStaleExecutions(supabase: SupabaseClient, ctx: Pick<ExecutionContext, "organizationId" | "businessId">) {
+  const { error } = await supabase.rpc("p4_reconcile_stale_executions", { p_org: ctx.organizationId, p_business: ctx.businessId, p_minutes: 30 });
+  if (error) console.error("Stale agent runs could not be reconciled.");
+}
+
 export async function startExecution(supabase: SupabaseClient, ctx: ExecutionContext, agent: AgentKey, input: string): Promise<Started> {
+  await reconcileStaleExecutions(supabase, ctx);
   const { data, error } = await supabase.rpc("p4_start_execution", {
     p_org: ctx.organizationId, p_business: ctx.businessId, p_agent: agent, p_trigger: ctx.trigger,
     p_parent: ctx.parentExecutionId ?? null, p_retry_of: ctx.retryOf ?? null, p_idempotency_key: ctx.idempotencyKey ?? null, p_input: input,
