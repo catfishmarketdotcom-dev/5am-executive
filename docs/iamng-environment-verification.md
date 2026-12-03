@@ -13,3 +13,12 @@ No records were created, modified or deleted.
 - Side-effect exposure: 0 automation workflows, 0 service credentials for this org; dispatch mode `legacy`; replies are drafts only.
 
 Readiness: READY WITH CAVEATS — choose target business; sparse Business Brain will limit output quality; email to be confirmed.
+
+## Controlled run 1 — Avery (2026-12-03 12:30 UTC) — FAILED, stopped
+
+- Avery `bf0afd20-eaa9-48a4-9508-576de63b1dab` failed/BRIEF_FAILED (35.1 s); delegated Rhea `d042ab10-fab9-49be-8e25-246223973087` failed/AI_FAILED (34.8 s).
+- Cause: Rhea's structured AI output could not be parsed (SDK warning: JSON schema response format unsupported). Gateway call itself succeeded: log `01a23be2-b1ef-7158-acf8-a7d8b6573970`, 1,990 in / 2,651 out tokens, 0.045735 credits.
+- Search: Firecrawl queries ran (results reached the AI step); credit usage not reported by code.
+- Brief claim released as `failed`; Scout cooldown until 12:45:33 UTC.
+- Business records: fingerprints identical before/after. New rows: 2 internal `agent.execution.failed` events, 2 agent-to-agent messages; 0 new deliveries; dispatch `legacy`.
+- Rhea and Nova standalone tests not run.
